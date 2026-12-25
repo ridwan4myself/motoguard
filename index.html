@@ -92,6 +92,15 @@
     .item-head { display: flex; justify-content: space-between; gap: 8px; align-items: flex-start; }
     .item-title { font-weight: 700; }
     .oem-note { font-size: 0.8rem; color: #7dd3fc; margin-top: 4px; }
+    .diag-box {
+      margin-top: 10px; padding: 10px; border-radius: 10px;
+      background: #0c1322; border: 1px solid #23314b;
+    }
+    .cand-row {
+      display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px; align-items: center;
+      padding: 6px 0; border-bottom: 1px dashed #1e2a42; font-size: 0.84rem;
+    }
+    .cand-row:last-child { border-bottom: none; padding-bottom: 0; }
 
     table { width: 100%; border-collapse: collapse; font-size: 0.9rem; }
     th, td { text-align: left; padding: 10px 8px; border-bottom: 1px solid var(--border); }
@@ -133,7 +142,7 @@
         <div class="logo">MG</div>
         <div>
           <h1>MotoGuard ID • Honda ADV 150</h1>
-          <p>Jadwal Perawatan Berkala OEM AHM (Blank Slate • LocalStorage)</p>
+          <p>Jadwal OEM AHM + Diagnosa Keluhan (Blank Slate • LocalStorage)</p>
         </div>
       </div>
       <div class="toolbar">
@@ -238,7 +247,7 @@
     <section id="panel-complaints" class="card hidden">
       <div class="item-head" style="margin-bottom:12px;">
         <div class="row">
-          <h2 style="margin:0;font-size:1.05rem;">Keluhan &amp; Gejala</h2>
+          <h2 style="margin:0;font-size:1.05rem;">Keluhan &amp; Diagnosa Komponen</h2>
           <select id="filterComplaintStatus">
             <option value="open">Belum Ditangani</option>
             <option value="resolved">Sudah Selesai</option>
@@ -310,7 +319,14 @@
   <!-- Modal Keluhan -->
   <div id="modalComplaint" class="modal-backdrop">
     <div class="modal">
-      <h3 style="margin-top:0;">Catat Keluhan / Gejala</h3>
+      <h3 style="margin-top:0;">Catat Keluhan &amp; Auto-Diagnosa</h3>
+      <div class="row" style="margin-bottom:10px;">
+        <button class="btn-sm q-preset" data-title="Gredek / getar CVT saat tarikan awal" data-urgency="sedang">Gredek CVT</button>
+        <button class="btn-sm q-preset" data-title="Rem bunyi decit / kurang pakem" data-urgency="bahaya">Rem Bunyi/Ngelos</button>
+        <button class="btn-sm q-preset" data-title="Susah starter / aki drop" data-urgency="sedang">Aki/Starter</button>
+        <button class="btn-sm q-preset" data-title="Tarikan berat / boros BBM" data-urgency="ringan">Tarikan Berat</button>
+        <button class="btn-sm q-preset" data-title="Mesin cepat panas / suhu naik" data-urgency="bahaya">Overheat</button>
+      </div>
       <div class="field"><label>Judul Keluhan</label><input id="qTitle" placeholder="Contoh: CVT gredek saat tarikan awal" /></div>
       <div class="field">
         <label>Urgensi</label>
@@ -321,7 +337,8 @@
         </select>
       </div>
       <div class="field"><label>Deskripsi / Kronologi</label><textarea id="qDesc" rows="3"></textarea></div>
-      <div class="row" style="justify-content:flex-end;">
+      <div id="qPreviewDiag" class="diag-box"></div>
+      <div class="row" style="justify-content:flex-end;margin-top:10px;">
         <button class="btn-close" data-modal="modalComplaint">Batal</button>
         <button id="saveComplaint" class="btn-primary">Simpan</button>
       </div>
@@ -349,56 +366,99 @@
   <script>
     const STORAGE_KEY = 'motoguard_adv150_oem_v1';
 
+    const SYMPTOM_RULES = [
+      {
+        keys: ['gredek', 'getar', 'cvt', 'slip', 'tarikan awal', 'bergetar'],
+        reason: 'Indikasi gesekan kopling sentrifugal atau keausan belt/roller di ruang CVT.',
+        parts: [
+          { name: 'Kampas Ganda & Mangkok Kopling', interval: 24000, cost: 280000, note: 'Cek kontaminasi oli seal & glasir kampas' },
+          { name: 'Drive Belt / V-Belt & Roller', interval: 24000, cost: 210000, note: 'Buku AHM: ganti wajib 24.000 km' }
+        ]
+      },
+      {
+        keys: ['rem', 'decit', 'bunyi', 'ngelos', 'cakram', 'pakem', 'master'],
+        reason: 'Indikasi kampas tipis, kontaminasi debu/minyak, atau minyak rem menyerap uap air.',
+        parts: [
+          { name: 'Kampas Rem Depan / Belakang', interval: 12000, cost: 95000, note: 'Cek ketebalan & piston kaliper' },
+          { name: 'Minyak Rem (DOT 3 / DOT 4)', interval: 24000, cost: 45000, note: 'Kuras/bleeding jika tuas terasa dalam' }
+        ]
+      },
+      {
+        keys: ['starter', 'aki', 'drop', 'tekor', 'mati', 'idle', 'brebet', 'mogok'],
+        reason: 'Indikasi tegangan aki turun, pengapian melemah, atau kerak di ruang bakar/throttle body.',
+        parts: [
+          { name: 'Aki 12V (YTZ6V / OEM)', interval: 24000, cost: 260000, note: 'Ukur voltase idle & saat cranking' },
+          { name: 'Busi (NGK MR8K-9)', interval: 8000, cost: 35000, note: 'Cek warna elektroda & gap' }
+        ]
+      },
+      {
+        keys: ['boros', 'berat', 'tenaga', 'ngempos', 'udara', 'filter'],
+        reason: 'Indikasi suplai udara terhambat atau pembakaran kurang efisien.',
+        parts: [
+          { name: 'Filter Udara (Viscous Element)', interval: 16000, cost: 70000, note: 'Jangan disemprot angin; ganti jika kotor' },
+          { name: 'Saringan Kasa Oli Mesin', interval: 12000, cost: 35000, note: 'Bersihkan saat servis berkala' }
+        ]
+      },
+      {
+        keys: ['panas', 'overheat', 'suhu', 'kipas', 'coolant', 'radiator', 'kasar'],
+        reason: 'Indikasi pelepasan panas menurun (coolant/sirkulasi atau viskositas oli turun).',
+        parts: [
+          { name: 'Radiator Coolant (Honda Pre-Mix)', interval: 36000, cost: 55000, note: 'Cek reservoir & kebocoran selang' },
+          { name: 'Oli Mesin (MPX2 / SPX2 10W-30)', interval: 6000, cost: 65000, note: 'Kapasitas 0,8 L; percepat jika macet' }
+        ]
+      },
+      {
+        keys: ['klotok', 'jedug', 'shock', 'suspensi', 'komstir', 'setang', 'bearing', 'roda'],
+        reason: 'Indikasi keausan bearing/bushing atau redaman suspensi melemah.',
+        parts: [
+          { name: 'Komstir / Steering Head', interval: 24000, cost: 165000, note: 'Cek klik/nyangkut saat setang diputar' },
+          { name: 'Bearing Roda & Seal', interval: 24000, cost: 110000, note: 'Cek oblak & bunyi gemuruh saat jalan' }
+        ]
+      }
+    ];
+
+    function diagnoseComplaint(title, desc) {
+      const text = `${title || ''} ${desc || ''}`.toLowerCase();
+      const matched = [];
+      const seen = new Set();
+
+      SYMPTOM_RULES.forEach(rule => {
+        if (rule.keys.some(k => text.includes(k))) {
+          matched.push(rule);
+        }
+      });
+
+      if (matched.length === 0) {
+        return {
+          reason: 'Gejala umum — lakukan inspeksi visual dasar (oli, rem, CVT, aki) sebelum ganti part.',
+          parts: [
+            { name: 'Inspeksi Umum & Scan ECU/CVT', interval: 6000, cost: 75000, note: 'Pastikan sumber bunyi/getar sebelum beli part' }
+          ]
+        };
+      }
+
+      const parts = [];
+      matched.forEach(r => r.parts.forEach(p => {
+        const key = p.name.toLowerCase();
+        if (!seen.has(key)) { seen.add(key); parts.push(p); }
+      }));
+
+      return {
+        reason: matched.map(m => m.reason).join(' '),
+        parts
+      };
+    }
+
     function getAdv150OemList(severeOil) {
       return [
-        {
-          name: 'Oli Mesin (MPX2 / SPX2 10W-30)',
-          interval: severeOil ? 4000 : 6000,
-          cost: 65000,
-          note: severeOil ? 'Mode macet/berat: 4.000 km (kapasitas 0,8 L)' : 'Buku AHM: tiap 6.000 km / 6 bulan (0,8 L)'
-        },
-        {
-          name: 'Oli Transmisi / Gardan',
-          interval: 8000,
-          cost: 22000,
-          note: 'Buku AHM: ganti tiap 8.000 km / 2 tahun (0,12 L)'
-        },
-        {
-          name: 'Busi (NGK MR8K-9)',
-          interval: 8000,
-          cost: 35000,
-          note: 'Buku AHM: periksa tiap 6.000 km, ganti tiap 8.000 km'
-        },
-        {
-          name: 'Saringan Kasa Oli Mesin',
-          interval: 12000,
-          cost: 35000,
-          note: 'Buku AHM: bersihkan saringan kasa tiap 12.000 km'
-        },
-        {
-          name: 'Filter Udara (Viscous Element)',
-          interval: 16000,
-          cost: 70000,
-          note: 'Buku AHM: ganti tiap 16.000 km (jangan disemprot angin)'
-        },
-        {
-          name: 'Drive Belt / V-Belt & Cek CVT',
-          interval: 24000,
-          cost: 210000,
-          note: 'Buku AHM: periksa tiap 8.000 km, ganti wajib 24.000 km'
-        },
-        {
-          name: 'Minyak Rem (DOT 3 / DOT 4)',
-          interval: 24000,
-          cost: 45000,
-          note: 'Buku AHM: periksa tiap 6.000 km, ganti tiap 2 tahun'
-        },
-        {
-          name: 'Radiator Coolant (Honda Pre-Mix)',
-          interval: 36000,
-          cost: 55000,
-          note: 'Buku AHM: periksa tiap 12.000 km, ganti 36.000 km / 3 tahun'
-        }
+        { name: 'Oli Mesin (MPX2 / SPX2 10W-30)', interval: severeOil ? 4000 : 6000, cost: 65000, note: severeOil ? 'Mode macet/berat: 4.000 km (0,8 L)' : 'Buku AHM: tiap 6.000 km / 6 bulan (0,8 L)' },
+        { name: 'Oli Transmisi / Gardan', interval: 8000, cost: 22000, note: 'Buku AHM: ganti tiap 8.000 km / 2 tahun (0,12 L)' },
+        { name: 'Busi (NGK MR8K-9)', interval: 8000, cost: 35000, note: 'Buku AHM: periksa tiap 6.000 km, ganti tiap 8.000 km' },
+        { name: 'Saringan Kasa Oli Mesin', interval: 12000, cost: 35000, note: 'Buku AHM: bersihkan saringan kasa tiap 12.000 km' },
+        { name: 'Filter Udara (Viscous Element)', interval: 16000, cost: 70000, note: 'Buku AHM: ganti tiap 16.000 km (jangan disemprot angin)' },
+        { name: 'Drive Belt / V-Belt & Cek CVT', interval: 24000, cost: 210000, note: 'Buku AHM: periksa tiap 8.000 km, ganti wajib 24.000 km' },
+        { name: 'Minyak Rem (DOT 3 / DOT 4)', interval: 24000, cost: 45000, note: 'Buku AHM: periksa tiap 6.000 km, ganti tiap 2 tahun' },
+        { name: 'Radiator Coolant (Honda Pre-Mix)', interval: 36000, cost: 55000, note: 'Buku AHM: periksa tiap 12.000 km, ganti 36.000 km / 3 tahun' }
       ];
     }
 
@@ -425,9 +485,7 @@
       }
     }
 
-    function saveState() {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
-    }
+    function saveState() { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); }
 
     function toast(msg) {
       const el = document.getElementById('toast');
@@ -437,14 +495,10 @@
       toast._t = setTimeout(() => el.classList.remove('show'), 2200);
     }
 
-    function fmtRp(n) {
-      return 'Rp ' + Number(n || 0).toLocaleString('id-ID');
-    }
-
+    function fmtRp(n) { return 'Rp ' + Number(n || 0).toLocaleString('id-ID'); }
     function esc(s) {
       return String(s || '').replace(/[&<>"']/g, c => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[c]));
     }
-
     function openModal(id) { document.getElementById(id).classList.add('open'); }
     function closeModal(id) { document.getElementById(id).classList.remove('open'); }
 
@@ -458,6 +512,24 @@
       if (rem <= 0) { status = 'bad'; label = 'Wajib Cek / Lewat'; }
       else if (pct <= 25) { status = 'warn'; label = 'Mendekat'; }
       return { last, used, rem, pct, status, label };
+    }
+
+    function renderComplaintPreview() {
+      const title = document.getElementById('qTitle').value;
+      const desc = document.getElementById('qDesc').value;
+      const diag = diagnoseComplaint(title, desc);
+      const totalEst = diag.parts.reduce((s, p) => s + Number(p.cost || 0), 0);
+      document.getElementById('qPreviewDiag').innerHTML = `
+        <div style="font-weight:700;color:#7dd3fc;margin-bottom:4px;">Kandidat Diagnosa Otomatis</div>
+        <div class="muted" style="margin-bottom:8px;">${esc(diag.reason)}</div>
+        ${diag.parts.map(p => `
+          <div class="cand-row">
+            <div><strong>${esc(p.name)}</strong> <span class="muted">(${fmtRp(p.cost)})</span></div>
+            <span class="muted">${esc(p.note)}</span>
+          </div>
+        `).join('')}
+        <div class="muted" style="margin-top:6px;">Estimasi total kandidat: <strong>${fmtRp(totalEst)}</strong></div>
+      `;
     }
 
     function render() {
@@ -533,10 +605,9 @@
       }).join('');
 
       const compEl = document.getElementById('compList');
-      if (state.components.length === 0) {
-        compEl.innerHTML = `<div class="muted">Belum ada komponen. Klik <b>Diagnosa OEM ADV 150 → Terapkan Semua</b> atau <b>+ Tambah Komponen</b>.</div>`;
-      } else {
-        compEl.innerHTML = state.components.map(c => {
+      compEl.innerHTML = state.components.length === 0
+        ? `<div class="muted">Belum ada komponen. Klik <b>Diagnosa OEM ADV 150 → Terapkan Semua</b> atau <b>+ Tambah Komponen</b>.</div>`
+        : state.components.map(c => {
           const d = calcDiag(c);
           return `
             <div class="item">
@@ -555,28 +626,43 @@
               </div>
             </div>`;
         }).join('');
-      }
 
       const filter = document.getElementById('filterComplaintStatus').value;
       const qList = state.complaints.filter(q => filter === 'all' ? true : q.status === filter);
       const qEl = document.getElementById('complaintList');
       qEl.innerHTML = qList.length === 0
         ? `<div class="muted">Tidak ada keluhan pada filter ini.</div>`
-        : qList.map(q => `
-          <div class="item">
-            <div class="item-head">
-              <div>
-                <div class="item-title">${esc(q.title)}</div>
-                <div class="muted">KM ${Number(q.km || 0).toLocaleString('id-ID')} • ${q.status === 'open' ? 'Belum Ditangani' : 'Selesai'}</div>
+        : qList.map(q => {
+          const diag = diagnoseComplaint(q.title, q.desc);
+          return `
+            <div class="item">
+              <div class="item-head">
+                <div>
+                  <div class="item-title">${esc(q.title)}</div>
+                  <div class="muted">KM ${Number(q.km || 0).toLocaleString('id-ID')} • ${q.status === 'open' ? 'Belum Ditangani' : 'Selesai'}</div>
+                </div>
+                <span class="badge b-${q.urgency === 'bahaya' ? 'bad' : q.urgency === 'sedang' ? 'warn' : 'ok'}">${q.urgency}</span>
               </div>
-              <span class="badge b-${q.urgency === 'bahaya' ? 'bad' : q.urgency === 'sedang' ? 'warn' : 'ok'}">${q.urgency}</span>
-            </div>
-            <p class="muted" style="margin:8px 0;">${esc(q.desc || '-')}</p>
-            <div class="row">
-              ${q.status === 'open' ? `<button class="btn-sm btn-ok btn-resolve-q" data-id="${q.id}">Selesai &amp; Catat Servis</button>` : ''}
-              <button class="btn-sm btn-bad btn-del-q" data-id="${q.id}">Hapus</button>
-            </div>
-          </div>`).join('');
+              <p class="muted" style="margin:8px 0;">${esc(q.desc || '-')}</p>
+              <div class="diag-box">
+                <div style="font-size:0.8rem;font-weight:700;color:#7dd3fc;">Kemungkinan Perlu Dicek / Diganti:</div>
+                <div class="muted" style="font-size:0.8rem;margin:3px 0 6px;">${esc(diag.reason)}</div>
+                ${diag.parts.map(p => `
+                  <div class="cand-row">
+                    <span><strong>${esc(p.name)}</strong> <span class="muted">(${fmtRp(p.cost)})</span></span>
+                    <div class="row" style="gap:6px;">
+                      <button class="btn-sm btn-diag-add" data-name="${esc(p.name)}" data-interval="${p.interval}" data-cost="${p.cost}" data-note="${esc(p.note)}">+ Pantau</button>
+                      <button class="btn-sm btn-ok btn-hist-part" data-title="Ganti/Servis: ${esc(p.name)}" data-cost="${p.cost}">Catat Ganti</button>
+                    </div>
+                  </div>
+                `).join('')}
+              </div>
+              <div class="row" style="margin-top:10px;">
+                ${q.status === 'open' ? `<button class="btn-sm btn-ok btn-resolve-q" data-id="${q.id}">Selesai &amp; Catat Servis</button>` : ''}
+                <button class="btn-sm btn-bad btn-del-q" data-id="${q.id}">Hapus</button>
+              </div>
+            </div>`;
+        }).join('');
 
       const hBody = document.getElementById('historyBody');
       hBody.innerHTML = state.history.length === 0
@@ -616,7 +702,6 @@
 
     document.addEventListener('DOMContentLoaded', () => {
       document.querySelectorAll('.tab').forEach(b => b.addEventListener('click', () => switchTab(b.dataset.tab)));
-
       document.getElementById('modeOem').addEventListener('click', () => { state.severeOil = false; saveState(); render(); });
       document.getElementById('modeSevere').addEventListener('click', () => { state.severeOil = true; saveState(); render(); });
 
@@ -681,8 +766,17 @@
         document.getElementById('qTitle').value = '';
         document.getElementById('qUrgency').value = 'ringan';
         document.getElementById('qDesc').value = '';
+        renderComplaintPreview();
         openModal('modalComplaint');
       });
+
+      document.querySelectorAll('.q-preset').forEach(b => b.addEventListener('click', () => {
+        document.getElementById('qTitle').value = b.dataset.title;
+        document.getElementById('qUrgency').value = b.dataset.urgency;
+        renderComplaintPreview();
+      }));
+      document.getElementById('qTitle').addEventListener('input', renderComplaintPreview);
+      document.getElementById('qDesc').addEventListener('input', renderComplaintPreview);
 
       document.getElementById('saveComplaint').addEventListener('click', () => {
         const title = document.getElementById('qTitle').value.trim();
@@ -695,7 +789,7 @@
           km: state.odometer,
           status: 'open'
         });
-        saveState(); closeModal('modalComplaint'); render(); toast('Keluhan dicatat');
+        saveState(); closeModal('modalComplaint'); render(); toast('Keluhan & diagnosa dicatat');
       });
 
       document.getElementById('filterComplaintStatus').addEventListener('change', render);
@@ -735,6 +829,15 @@
         if (t.matches('.btn-diag-add')) {
           addOrUpdateComponent(t.dataset.name, t.dataset.interval, t.dataset.cost, t.dataset.note);
           render(); toast(`${t.dataset.name} dipantau`);
+        }
+        if (t.matches('.btn-hist-part')) {
+          resolvingComplaintId = null;
+          document.getElementById('hDate').value = new Date().toISOString().slice(0, 10);
+          document.getElementById('hKm').value = state.odometer || 0;
+          document.getElementById('hTitle').value = t.dataset.title;
+          document.getElementById('hShop').value = '';
+          document.getElementById('hCost').value = t.dataset.cost || '0';
+          openModal('modalHistory');
         }
         if (t.matches('.btn-reset-comp')) {
           const c = state.components.find(x => x.id === t.dataset.id);
