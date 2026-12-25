@@ -133,6 +133,30 @@
     }
     .toast.show { opacity: 1; transform: translateY(0); }
     .hidden { display: none !important; }
+
+    /* Print Report Area (hidden di layar normal) */
+    #printReport { display: none; }
+
+    @media print {
+      body { background: #fff !important; color: #111 !important; }
+      .wrap, .modal-backdrop, .toast { display: none !important; }
+      #printReport {
+        display: block !important;
+        padding: 18px 22px;
+        font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+        color: #111;
+      }
+      #printReport h1 { margin: 0 0 4px; font-size: 18pt; }
+      #printReport h2 { margin: 16px 0 6px; font-size: 12pt; border-bottom: 2px solid #111; padding-bottom: 3px; }
+      #printReport .p-meta { display: flex; justify-content: space-between; font-size: 10pt; margin-bottom: 12px; border: 1px solid #bbb; padding: 8px 10px; border-radius: 6px; }
+      #printReport table { width: 100%; border-collapse: collapse; font-size: 9.5pt; margin-top: 6px; }
+      #printReport th, #printReport td { border: 1px solid #999; padding: 6px 8px; text-align: left; vertical-align: top; }
+      #printReport th { background: #f1f5f9; color: #111; font-weight: 700; }
+      #printReport .p-total { text-align: right; font-weight: 700; margin-top: 10px; font-size: 10.5pt; }
+      #printReport .p-sign { display: flex; justify-content: space-between; margin-top: 28px; font-size: 9.5pt; }
+      #printReport .p-sign div { width: 42%; border-top: 1px solid #111; padding-top: 4px; text-align: center; }
+      #printReport .p-muted { color: #444; font-size: 8.5pt; }
+    }
   </style>
 </head>
 <body>
@@ -142,10 +166,11 @@
         <div class="logo">MG</div>
         <div>
           <h1>MotoGuard ID • Honda ADV 150</h1>
-          <p>Jadwal OEM AHM + Diagnosa Keluhan (Blank Slate • LocalStorage)</p>
+          <p>Jadwal OEM AHM + Diagnosa Keluhan + Work Order Montir</p>
         </div>
       </div>
       <div class="toolbar">
+        <button id="btnPrint" class="btn-primary btn-sm">Cetak / PDF Montir</button>
         <button id="btnExport" class="btn-sm">Export JSON</button>
         <button id="btnImport" class="btn-sm">Import JSON</button>
         <input id="fileImport" type="file" accept="application/json" class="hidden" />
@@ -285,6 +310,9 @@
     </section>
   </div>
 
+  <!-- Area khusus Print / PDF untuk Montir -->
+  <div id="printReport"></div>
+
   <!-- Modal Profil -->
   <div id="modalProfile" class="modal-backdrop">
     <div class="modal">
@@ -421,32 +449,21 @@
       const text = `${title || ''} ${desc || ''}`.toLowerCase();
       const matched = [];
       const seen = new Set();
-
       SYMPTOM_RULES.forEach(rule => {
-        if (rule.keys.some(k => text.includes(k))) {
-          matched.push(rule);
-        }
+        if (rule.keys.some(k => text.includes(k))) matched.push(rule);
       });
-
       if (matched.length === 0) {
         return {
           reason: 'Gejala umum — lakukan inspeksi visual dasar (oli, rem, CVT, aki) sebelum ganti part.',
-          parts: [
-            { name: 'Inspeksi Umum & Scan ECU/CVT', interval: 6000, cost: 75000, note: 'Pastikan sumber bunyi/getar sebelum beli part' }
-          ]
+          parts: [{ name: 'Inspeksi Umum & Scan ECU/CVT', interval: 6000, cost: 75000, note: 'Pastikan sumber bunyi/getar sebelum beli part' }]
         };
       }
-
       const parts = [];
       matched.forEach(r => r.parts.forEach(p => {
         const key = p.name.toLowerCase();
         if (!seen.has(key)) { seen.add(key); parts.push(p); }
       }));
-
-      return {
-        reason: matched.map(m => m.reason).join(' '),
-        parts
-      };
+      return { reason: matched.map(m => m.reason).join(' '), parts };
     }
 
     function getAdv150OemList(severeOil) {
@@ -512,6 +529,111 @@
       if (rem <= 0) { status = 'bad'; label = 'Wajib Cek / Lewat'; }
       else if (pct <= 25) { status = 'warn'; label = 'Mendekat'; }
       return { last, used, rem, pct, status, label };
+    }
+
+    function buildPrintReport() {
+      const p = state.profile;
+      const odo = Number(state.odometer || 0);
+      const today = new Date().toLocaleDateString('id-ID', { day: '2-digit', month: 'long', year: 'numeric' });
+
+      // Ambil komponen yang sudah dipantau & perlu perhatian, atau jika kosong pakai jadwal OEM yang overdue/warn
+      const sourceComps = state.components.length > 0
+        ? state.components
+        : getAdv150OemList(state.severeOil).map(x => ({ ...x, lastKm: Math.floor(odo / x.interval) * x.interval }));
+
+      const dueItems = sourceComps
+        .map(c => ({ ...c, d: calcDiag(c) }))
+        .filter(x => x.d.status === 'bad' || x.d.status === 'warn');
+
+      const openComplaints = state.complaints.filter(q => q.status === 'open');
+
+      let totalCompEst = 0;
+      const compRows = dueItems.length === 0
+        ? `<tr><td colspan="5">Tidak ada komponen overdue / mendekati jadwal berdasarkan odometer ${odo.toLocaleString('id-ID')} km.</td></tr>`
+        : dueItems.map(x => {
+            totalCompEst += Number(x.cost || 0);
+            const ket = x.d.rem <= 0
+              ? `Lewat ${Math.abs(x.d.rem).toLocaleString('id-ID')} km`
+              : `Sisa ~${x.d.rem.toLocaleString('id-ID')} km`;
+            return `
+              <tr>
+                <td style="text-align:center;">&#9744;</td>
+                <td><strong>${esc(x.name)}</strong><div class="p-muted">${esc(x.note || '')}</div></td>
+                <td>${x.d.label}<div class="p-muted">${ket}</div></td>
+                <td>${fmtRp(x.cost)}</td>
+                <td style="min-width:110px;">&nbsp;</td>
+              </tr>`;
+          }).join('');
+
+      let totalComplaintEst = 0;
+      const complaintRows = openComplaints.length === 0
+        ? `<tr><td colspan="5">Tidak ada keluhan aktif yang tercatat.</td></tr>`
+        : openComplaints.map(q => {
+            const diag = diagnoseComplaint(q.title, q.desc);
+            const estQ = diag.parts.reduce((s, part) => s + Number(part.cost || 0), 0);
+            totalComplaintEst += estQ;
+            return `
+              <tr>
+                <td style="text-align:center;">&#9744;</td>
+                <td><strong>${esc(q.title)}</strong> (${esc(q.urgency)})<div class="p-muted">${esc(q.desc || '')}</div></td>
+                <td>${diag.parts.map(pt => `• ${esc(pt.name)}`).join('<br/>')}</td>
+                <td>${fmtRp(estQ)}</td>
+                <td style="min-width:110px;">&nbsp;</td>
+              </tr>`;
+          }).join('');
+
+      document.getElementById('printReport').innerHTML = `
+        <h1>WORK ORDER / CHECKLIST SERVIS MOTOR</h1>
+        <div class="p-muted">Dicetak dari MotoGuard ID • ${today}</div>
+        <div class="p-meta">
+          <div>
+            <div><strong>Motor:</strong> ${esc(p.name)} (${esc(p.year || '2020')})</div>
+            <div><strong>Plat Nomor:</strong> ${esc(p.plate)}</div>
+          </div>
+          <div style="text-align:right;">
+            <div><strong>Odometer:</strong> ${odo.toLocaleString('id-ID')} KM</div>
+            <div><strong>Mode Oli:</strong> ${state.severeOil ? 'Kondisi Berat (4.000 km)' : 'OEM AHM (6.000 km)'}</div>
+          </div>
+        </div>
+
+        <h2>1. Komponen Wajib Cek / Segera Ganti (${state.components.length > 0 ? 'Daftar Pantau' : 'Estimasi Otomatis OEM'})</h2>
+        <table>
+          <thead>
+            <tr>
+              <th style="width:36px;">Cek</th>
+              <th>Komponen</th>
+              <th>Status / Jarak</th>
+              <th>Est. Biaya</th>
+              <th>Catatan Montir</th>
+            </tr>
+          </thead>
+          <tbody>${compRows}</tbody>
+        </table>
+
+        <h2>2. Keluhan Aktif &amp; Kandidat Penggantian</h2>
+        <table>
+          <thead>
+            <tr>
+              <th style="width:36px;">Cek</th>
+              <th>Keluhan / Gejala</th>
+              <th>Kandidat Part untuk Dicek</th>
+              <th>Est. Biaya</th>
+              <th>Tindakan / Catatan</th>
+            </tr>
+          </thead>
+          <tbody>${complaintRows}</tbody>
+        </table>
+
+        <div class="p-total">
+          Estimasi Total (Komponen + Kandidat Keluhan): ${fmtRp(totalCompEst + totalComplaintEst)}<br/>
+          <span class="p-muted">*Estimasi belum termasuk jasa pasang &amp; harga dapat berbeda di tiap bengkel.</span>
+        </div>
+
+        <div class="p-sign">
+          <div>Pemilik Motor</div>
+          <div>Mekanik / Bengkel</div>
+        </div>
+      `;
     }
 
     function renderComplaintPreview() {
@@ -701,6 +823,11 @@
     }
 
     document.addEventListener('DOMContentLoaded', () => {
+      document.getElementById('btnPrint').addEventListener('click', () => {
+        buildPrintReport();
+        window.print();
+      });
+
       document.querySelectorAll('.tab').forEach(b => b.addEventListener('click', () => switchTab(b.dataset.tab)));
       document.getElementById('modeOem').addEventListener('click', () => { state.severeOil = false; saveState(); render(); });
       document.getElementById('modeSevere').addEventListener('click', () => { state.severeOil = true; saveState(); render(); });
