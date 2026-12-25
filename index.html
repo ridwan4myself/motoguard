@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>MotoGuard ID — Monitoring Kesehatan Motor</title>
+  <title>MotoGuard ID — Honda ADV 150 (OEM AHM)</title>
   <style>
     :root {
       --bg: #090d16;
@@ -13,7 +13,6 @@
       --text: #e5edf8;
       --muted: #93a4bc;
       --accent: #0ea5e9;
-      --accent-2: #0284c7;
       --ok: #10b981;
       --warn: #f59e0b;
       --bad: #ef4444;
@@ -54,7 +53,6 @@
     .btn-primary { background: var(--accent); border-color: var(--accent); color: #04111d; }
     .btn-primary:hover { background: #38bdf8; border-color: #38bdf8; }
     .btn-ok { background: rgba(16,185,129,.16); border-color: rgba(16,185,129,.45); color: #6ee7b7; }
-    .btn-warn { background: rgba(245,158,11,.16); border-color: rgba(245,158,11,.45); color: #fcd34d; }
     .btn-bad { background: rgba(239,68,68,.16); border-color: rgba(239,68,68,.45); color: #fca5a5; }
     .btn-sm { padding: 6px 10px; font-size: 0.84rem; border-radius: 8px; }
 
@@ -66,7 +64,7 @@
     @media (max-width: 820px) { .grid-top { grid-template-columns: 1fr; } }
 
     .row { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
-    .muted { color: var(--muted); font-size: 0.88rem; }
+    .muted { color: var(--muted); font-size: 0.86rem; }
     .badge {
       display: inline-flex; align-items: center; gap: 5px;
       padding: 3px 9px; border-radius: 999px; font-size: 0.78rem; font-weight: 700;
@@ -89,10 +87,11 @@
     .bar.warn > i { background: var(--warn); }
     .bar.bad > i { background: var(--bad); }
 
-    .list { display: grid; grid-template-columns: repeat(auto-fill, minmax(290px, 1fr)); gap: 12px; }
+    .list { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 12px; }
     .item { background: var(--surface-2); border: 1px solid var(--border); border-radius: 12px; padding: 13px; }
     .item-head { display: flex; justify-content: space-between; gap: 8px; align-items: flex-start; }
     .item-title { font-weight: 700; }
+    .oem-note { font-size: 0.8rem; color: #7dd3fc; margin-top: 4px; }
 
     table { width: 100%; border-collapse: collapse; font-size: 0.9rem; }
     th, td { text-align: left; padding: 10px 8px; border-bottom: 1px solid var(--border); }
@@ -133,8 +132,8 @@
       <div class="brand">
         <div class="logo">MG</div>
         <div>
-          <h1>MotoGuard ID</h1>
-          <p>Monitoring Kesehatan Motor (Blank Slate • LocalStorage)</p>
+          <h1>MotoGuard ID • Honda ADV 150</h1>
+          <p>Jadwal Perawatan Berkala OEM AHM (Blank Slate • LocalStorage)</p>
         </div>
       </div>
       <div class="toolbar">
@@ -152,19 +151,18 @@
         <div class="item-head">
           <div>
             <div class="row">
-              <strong id="profileName" style="font-size:1.15rem;">Belum Diatur</strong>
+              <strong id="profileName" style="font-size:1.15rem;">Honda ADV 150</strong>
               <span id="profilePlate" class="badge">----</span>
-              <span id="profileTypeBadge" class="badge">Matic</span>
+              <span class="badge b-ok">OEM AHM 2020</span>
             </div>
-            <div id="profileMeta" class="muted" style="margin-top:4px;">Tahun: - • Catatan: -</div>
+            <div id="profileMeta" class="muted" style="margin-top:4px;">Tahun: 2020 • Mesin: 150cc eSP (0,8L Oli)</div>
           </div>
           <button id="btnEditProfile" class="btn-sm">Edit Profil</button>
         </div>
         <div class="row" style="margin-top:12px;">
-          <span class="muted">Jenis Motor:</span>
-          <button class="btn-sm type-btn" data-type="matic">Matic</button>
-          <button class="btn-sm type-btn" data-type="bebek">Bebek</button>
-          <button class="btn-sm type-btn" data-type="sport">Sport</button>
+          <span class="muted">Mode Interval Oli Mesin:</span>
+          <button id="modeOem" class="btn-sm">Standar Buku AHM (6.000 km)</button>
+          <button id="modeSevere" class="btn-sm">Kondisi Macet / Berat (4.000 km)</button>
         </div>
       </section>
 
@@ -209,7 +207,7 @@
     </section>
 
     <nav class="tabs">
-      <button class="tab active" data-tab="diagnosa">Diagnosa Odometer</button>
+      <button class="tab active" data-tab="diagnosa">Diagnosa OEM ADV 150</button>
       <button class="tab" data-tab="components">Komponen (<span id="tabCompCount">0</span>)</button>
       <button class="tab" data-tab="complaints">Keluhan (<span id="tabCompOpen">0</span>)</button>
       <button class="tab" data-tab="history">Riwayat Servis (<span id="tabHistCount">0</span>)</button>
@@ -218,8 +216,8 @@
     <section id="panel-diagnosa" class="card">
       <div class="item-head" style="margin-bottom:12px;">
         <div>
-          <h2 style="margin:0;font-size:1.05rem;">Diagnosa &amp; Rekomendasi Servis Otomatis</h2>
-          <div class="muted">Patokan kelipatan KM standar (tidak mengisi riwayat servis palsu).</div>
+          <h2 style="margin:0;font-size:1.05rem;">Diagnosa &amp; Jadwal Berkala Resmi Honda ADV 150</h2>
+          <div class="muted">Berdasarkan Buku Pedoman Pemilik &amp; Garansi (BPPG) Astra Honda Motor.</div>
         </div>
         <button id="btnApplyAllDiag" class="btn-primary btn-sm">Terapkan Semua ke Daftar Komponen</button>
       </div>
@@ -230,7 +228,7 @@
       <div class="item-head" style="margin-bottom:12px;">
         <div>
           <h2 style="margin:0;font-size:1.05rem;">Daftar Komponen Dipantau</h2>
-          <div class="muted">Pantau sisa umur pakai berdasarkan odometer &amp; reset saat servis.</div>
+          <div class="muted">Pantau sisa umur pakai &amp; reset saat komponen selesai diservis/diganti.</div>
         </div>
         <button id="btnOpenAddComp" class="btn-primary btn-sm">+ Tambah Komponen</button>
       </div>
@@ -281,18 +279,10 @@
   <!-- Modal Profil -->
   <div id="modalProfile" class="modal-backdrop">
     <div class="modal">
-      <h3 style="margin-top:0;">Edit Profil Motor</h3>
-      <div class="field"><label>Nama / Tipe Motor</label><input id="pName" placeholder="Contoh: Vario 160" /></div>
+      <h3 style="margin-top:0;">Edit Profil Honda ADV 150</h3>
+      <div class="field"><label>Nama / Varian Motor</label><input id="pName" placeholder="Honda ADV 150 CBS / ABS" /></div>
       <div class="field"><label>Plat Nomor</label><input id="pPlate" placeholder="Contoh: B 1234 XYZ" /></div>
-      <div class="field"><label>Tahun</label><input id="pYear" type="number" placeholder="Contoh: 2023" /></div>
-      <div class="field">
-        <label>Jenis Motor</label>
-        <select id="pType">
-          <option value="matic">Matic</option>
-          <option value="bebek">Bebek</option>
-          <option value="sport">Sport</option>
-        </select>
-      </div>
+      <div class="field"><label>Tahun</label><input id="pYear" type="number" value="2020" /></div>
       <div class="field"><label>Catatan</label><textarea id="pNote" rows="2" placeholder="Opsional"></textarea></div>
       <div class="row" style="justify-content:flex-end;">
         <button class="btn-close" data-modal="modalProfile">Batal</button>
@@ -305,17 +295,11 @@
   <div id="modalComp" class="modal-backdrop">
     <div class="modal">
       <h3 style="margin-top:0;">Tambah Komponen</h3>
-      <div class="row" style="margin-bottom:10px;">
-        <button class="btn-sm tpl-btn" data-name="Oli Mesin" data-km="3000" data-cost="65000">Oli Mesin</button>
-        <button class="btn-sm tpl-btn" data-name="Oli Gardan" data-km="8000" data-cost="25000">Oli Gardan</button>
-        <button class="btn-sm tpl-btn" data-name="Filter Udara" data-km="12000" data-cost="65000">Filter Udara</button>
-        <button class="btn-sm tpl-btn" data-name="Busi" data-km="10000" data-cost="35000">Busi</button>
-        <button class="btn-sm tpl-btn" data-name="V-Belt Set" data-km="24000" data-cost="220000">V-Belt Set</button>
-      </div>
       <div class="field"><label>Nama Komponen</label><input id="cName" /></div>
-      <div class="field"><label>Interval (KM)</label><input id="cInterval" type="number" min="100" value="3000" /></div>
+      <div class="field"><label>Interval (KM)</label><input id="cInterval" type="number" min="100" value="6000" /></div>
       <div class="field"><label>Odometer Servis Terakhir (KM)</label><input id="cLastKm" type="number" min="0" value="0" /></div>
       <div class="field"><label>Estimasi Biaya (Rp)</label><input id="cCost" type="number" min="0" value="0" /></div>
+      <div class="field"><label>Catatan OEM</label><input id="cNote" placeholder="Opsional" /></div>
       <div class="row" style="justify-content:flex-end;">
         <button class="btn-close" data-modal="modalComp">Batal</button>
         <button id="saveComp" class="btn-primary">Simpan</button>
@@ -327,7 +311,7 @@
   <div id="modalComplaint" class="modal-backdrop">
     <div class="modal">
       <h3 style="margin-top:0;">Catat Keluhan / Gejala</h3>
-      <div class="field"><label>Judul Keluhan</label><input id="qTitle" placeholder="Contoh: Gredek saat tarikan awal" /></div>
+      <div class="field"><label>Judul Keluhan</label><input id="qTitle" placeholder="Contoh: CVT gredek saat tarikan awal" /></div>
       <div class="field">
         <label>Urgensi</label>
         <select id="qUrgency">
@@ -351,7 +335,7 @@
       <div class="field"><label>Tanggal</label><input id="hDate" type="date" /></div>
       <div class="field"><label>KM</label><input id="hKm" type="number" min="0" /></div>
       <div class="field"><label>Komponen / Solusi</label><input id="hTitle" /></div>
-      <div class="field"><label>Bengkel</label><input id="hShop" placeholder="Opsional" /></div>
+      <div class="field"><label>Bengkel</label><input id="hShop" placeholder="Contoh: AHASS" /></div>
       <div class="field"><label>Biaya (Rp)</label><input id="hCost" type="number" min="0" value="0" /></div>
       <div class="row" style="justify-content:flex-end;">
         <button class="btn-close" data-modal="modalHistory">Batal</button>
@@ -363,37 +347,64 @@
   <div id="toast" class="toast"></div>
 
   <script>
-    const STORAGE_KEY = 'motoguard_blank_v1';
-    const INTERVALS = {
-      matic: [
-        { name: 'Oli Mesin', interval: 3000, cost: 65000 },
-        { name: 'Oli Gardan', interval: 8000, cost: 25000 },
-        { name: 'Busi', interval: 10000, cost: 35000 },
-        { name: 'Filter Udara', interval: 12000, cost: 65000 },
-        { name: 'Kampas Rem', interval: 15000, cost: 85000 },
-        { name: 'V-Belt & Roller', interval: 24000, cost: 240000 },
-        { name: 'Minyak Rem / Servis Besar', interval: 40000, cost: 350000 }
-      ],
-      bebek: [
-        { name: 'Oli Mesin', interval: 3000, cost: 60000 },
-        { name: 'Rantai & Gear Set', interval: 15000, cost: 220000 },
-        { name: 'Busi', interval: 10000, cost: 30000 },
-        { name: 'Filter Udara', interval: 12000, cost: 55000 },
-        { name: 'Kampas Rem', interval: 15000, cost: 75000 },
-        { name: 'Servis Besar', interval: 40000, cost: 320000 }
-      ],
-      sport: [
-        { name: 'Oli Mesin', interval: 4000, cost: 110000 },
-        { name: 'Filter Oli', interval: 8000, cost: 65000 },
-        { name: 'Rantai & Gear Set', interval: 18000, cost: 450000 },
-        { name: 'Busi', interval: 12000, cost: 75000 },
-        { name: 'Coolant', interval: 24000, cost: 90000 },
-        { name: 'Servis Besar', interval: 40000, cost: 550000 }
-      ]
-    };
+    const STORAGE_KEY = 'motoguard_adv150_oem_v1';
+
+    function getAdv150OemList(severeOil) {
+      return [
+        {
+          name: 'Oli Mesin (MPX2 / SPX2 10W-30)',
+          interval: severeOil ? 4000 : 6000,
+          cost: 65000,
+          note: severeOil ? 'Mode macet/berat: 4.000 km (kapasitas 0,8 L)' : 'Buku AHM: tiap 6.000 km / 6 bulan (0,8 L)'
+        },
+        {
+          name: 'Oli Transmisi / Gardan',
+          interval: 8000,
+          cost: 22000,
+          note: 'Buku AHM: ganti tiap 8.000 km / 2 tahun (0,12 L)'
+        },
+        {
+          name: 'Busi (NGK MR8K-9)',
+          interval: 8000,
+          cost: 35000,
+          note: 'Buku AHM: periksa tiap 6.000 km, ganti tiap 8.000 km'
+        },
+        {
+          name: 'Saringan Kasa Oli Mesin',
+          interval: 12000,
+          cost: 35000,
+          note: 'Buku AHM: bersihkan saringan kasa tiap 12.000 km'
+        },
+        {
+          name: 'Filter Udara (Viscous Element)',
+          interval: 16000,
+          cost: 70000,
+          note: 'Buku AHM: ganti tiap 16.000 km (jangan disemprot angin)'
+        },
+        {
+          name: 'Drive Belt / V-Belt & Cek CVT',
+          interval: 24000,
+          cost: 210000,
+          note: 'Buku AHM: periksa tiap 8.000 km, ganti wajib 24.000 km'
+        },
+        {
+          name: 'Minyak Rem (DOT 3 / DOT 4)',
+          interval: 24000,
+          cost: 45000,
+          note: 'Buku AHM: periksa tiap 6.000 km, ganti tiap 2 tahun'
+        },
+        {
+          name: 'Radiator Coolant (Honda Pre-Mix)',
+          interval: 36000,
+          cost: 55000,
+          note: 'Buku AHM: periksa tiap 12.000 km, ganti 36.000 km / 3 tahun'
+        }
+      ];
+    }
 
     const defaultState = () => ({
-      profile: { name: 'Belum Diatur', plate: '----', year: '', type: 'matic', note: '' },
+      profile: { name: 'Honda ADV 150', plate: '----', year: '2020', note: 'Mesin 150cc eSP • OEM AHM' },
+      severeOil: false,
       odometer: 0,
       components: [],
       complaints: [],
@@ -401,7 +412,6 @@
     });
 
     let state = loadState();
-    let activeTab = 'diagnosa';
     let resolvingComplaintId = null;
 
     function loadState() {
@@ -452,17 +462,16 @@
 
     function render() {
       const p = state.profile;
-      document.getElementById('profileName').textContent = p.name || 'Belum Diatur';
+      document.getElementById('profileName').textContent = p.name || 'Honda ADV 150';
       document.getElementById('profilePlate').textContent = p.plate || '----';
-      document.getElementById('profileTypeBadge').textContent = p.type.charAt(0).toUpperCase() + p.type.slice(1);
-      document.getElementById('profileMeta').textContent = `Tahun: ${p.year || '-'} • Catatan: ${p.note || '-'}`;
-      document.querySelectorAll('.type-btn').forEach(b => b.classList.toggle('btn-primary', b.dataset.type === p.type));
-
+      document.getElementById('profileMeta').textContent = `Tahun: ${p.year || '2020'} • ${p.note || '-'}`;
+      document.getElementById('modeOem').classList.toggle('btn-primary', !state.severeOil);
+      document.getElementById('modeSevere').classList.toggle('btn-primary', !!state.severeOil);
       document.getElementById('odoValue').textContent = Number(state.odometer || 0).toLocaleString('id-ID');
 
       let ok = 0, warn = 0, bad = 0, estCost = 0, scoreSum = 0;
       state.components.forEach(c => {
-        const d = calcDiag({ name: c.name, interval: c.interval, lastKm: c.lastKm });
+        const d = calcDiag(c);
         scoreSum += d.pct;
         if (d.status === 'ok') ok++;
         else if (d.status === 'warn') { warn++; estCost += Number(c.cost || 0); }
@@ -478,16 +487,14 @@
         document.getElementById('scoreVal').textContent = '-';
         document.getElementById('scoreSub').textContent = '0 komponen dipantau';
       } else {
-        const avg = Math.round(scoreSum / state.components.length);
-        document.getElementById('scoreVal').textContent = avg + '%';
+        document.getElementById('scoreVal').textContent = Math.round(scoreSum / state.components.length) + '%';
         document.getElementById('scoreSub').textContent = `${state.components.length} komponen dipantau`;
       }
 
       const openComplaints = state.complaints.filter(q => q.status === 'open');
       const banner = document.getElementById('complaintBanner');
       if (openComplaints.length > 0) {
-        const hasDanger = openComplaints.some(q => q.urgency === 'bahaya');
-        banner.className = 'banner' + (hasDanger ? ' bad' : '');
+        banner.className = 'banner' + (openComplaints.some(q => q.urgency === 'bahaya') ? ' bad' : '');
         banner.innerHTML = `<div><strong>${openComplaints.length} keluhan aktif</strong> — ${esc(openComplaints[0].title)}</div><button id="btnJumpComplaints" class="btn-sm">Lihat Keluhan</button>`;
         document.getElementById('btnJumpComplaints').onclick = () => switchTab('complaints');
       } else {
@@ -498,13 +505,12 @@
       document.getElementById('tabCompOpen').textContent = openComplaints.length;
       document.getElementById('tabHistCount').textContent = state.history.length;
 
-      // Diagnosa
-      const baseList = INTERVALS[p.type] || INTERVALS.matic;
-      document.getElementById('diagList').innerHTML = baseList.map(item => {
+      const oemList = getAdv150OemList(state.severeOil);
+      document.getElementById('diagList').innerHTML = oemList.map(item => {
         const d = calcDiag(item);
         const already = state.components.some(c => c.name.toLowerCase() === item.name.toLowerCase());
         const subText = d.rem <= 0
-          ? `Lewat ${Math.abs(d.rem).toLocaleString('id-ID')} km dari milestone ${d.last.toLocaleString('id-ID')} km`
+          ? `Lewat ${Math.abs(d.rem).toLocaleString('id-ID')} km dari kelipatan ${d.last.toLocaleString('id-ID')} km`
           : `Sisa ~${d.rem.toLocaleString('id-ID')} km (interval ${item.interval.toLocaleString('id-ID')} km)`;
         return `
           <div class="item">
@@ -512,23 +518,23 @@
               <div>
                 <div class="item-title">${esc(item.name)}</div>
                 <div class="muted">${subText}</div>
+                <div class="oem-note">${esc(item.note)}</div>
               </div>
               <span class="badge b-${d.status}">${d.label}</span>
             </div>
             <div class="bar ${d.status}"><i style="width:${d.pct}%"></i></div>
             <div class="row" style="justify-content:space-between;">
               <span class="muted">Est: ${fmtRp(item.cost)}</span>
-              <button class="btn-sm btn-diag-add" data-name="${esc(item.name)}" data-interval="${item.interval}" data-cost="${item.cost}">
+              <button class="btn-sm btn-diag-add" data-name="${esc(item.name)}" data-interval="${item.interval}" data-cost="${item.cost}" data-note="${esc(item.note)}">
                 ${already ? 'Pantau Ulang' : '+ Pantau'}
               </button>
             </div>
           </div>`;
       }).join('');
 
-      // Components
       const compEl = document.getElementById('compList');
       if (state.components.length === 0) {
-        compEl.innerHTML = `<div class="muted">Belum ada komponen. Klik <b>Diagnosa Odometer → Terapkan Semua</b> atau <b>+ Tambah Komponen</b>.</div>`;
+        compEl.innerHTML = `<div class="muted">Belum ada komponen. Klik <b>Diagnosa OEM ADV 150 → Terapkan Semua</b> atau <b>+ Tambah Komponen</b>.</div>`;
       } else {
         compEl.innerHTML = state.components.map(c => {
           const d = calcDiag(c);
@@ -538,6 +544,7 @@
                 <div>
                   <div class="item-title">${esc(c.name)}</div>
                   <div class="muted">Last: ${Number(c.lastKm).toLocaleString('id-ID')} km • Interval: ${Number(c.interval).toLocaleString('id-ID')} km</div>
+                  ${c.note ? `<div class="oem-note">${esc(c.note)}</div>` : ''}
                 </div>
                 <span class="badge b-${d.status}">${d.pct}%</span>
               </div>
@@ -550,14 +557,12 @@
         }).join('');
       }
 
-      // Complaints
       const filter = document.getElementById('filterComplaintStatus').value;
       const qList = state.complaints.filter(q => filter === 'all' ? true : q.status === filter);
       const qEl = document.getElementById('complaintList');
-      if (qList.length === 0) {
-        qEl.innerHTML = `<div class="muted">Tidak ada keluhan pada filter ini.</div>`;
-      } else {
-        qEl.innerHTML = qList.map(q => `
+      qEl.innerHTML = qList.length === 0
+        ? `<div class="muted">Tidak ada keluhan pada filter ini.</div>`
+        : qList.map(q => `
           <div class="item">
             <div class="item-head">
               <div>
@@ -572,14 +577,11 @@
               <button class="btn-sm btn-bad btn-del-q" data-id="${q.id}">Hapus</button>
             </div>
           </div>`).join('');
-      }
 
-      // History
       const hBody = document.getElementById('historyBody');
-      if (state.history.length === 0) {
-        hBody.innerHTML = `<tr><td colspan="6" class="muted">Belum ada riwayat servis.</td></tr>`;
-      } else {
-        hBody.innerHTML = state.history.map(h => `
+      hBody.innerHTML = state.history.length === 0
+        ? `<tr><td colspan="6" class="muted">Belum ada riwayat servis.</td></tr>`
+        : state.history.map(h => `
           <tr>
             <td>${esc(h.date || '-')}</td>
             <td>${Number(h.km || 0).toLocaleString('id-ID')}</td>
@@ -588,29 +590,25 @@
             <td>${fmtRp(h.cost)}</td>
             <td><button class="btn-sm btn-bad btn-del-h" data-id="${h.id}">Hapus</button></td>
           </tr>`).join('');
-      }
     }
 
     function switchTab(tab) {
-      activeTab = tab;
       document.querySelectorAll('.tab').forEach(b => b.classList.toggle('active', b.dataset.tab === tab));
       ['diagnosa', 'components', 'complaints', 'history'].forEach(t => {
         document.getElementById('panel-' + t).classList.toggle('hidden', t !== tab);
       });
     }
 
-    function addOrUpdateComponent(name, interval, cost) {
+    function addOrUpdateComponent(name, interval, cost, note) {
       const odo = Number(state.odometer || 0);
       const anchor = Math.floor(odo / interval) * interval;
       const idx = state.components.findIndex(c => c.name.toLowerCase() === name.toLowerCase());
       if (idx >= 0) {
-        state.components[idx].interval = Number(interval);
-        state.components[idx].lastKm = anchor;
-        state.components[idx].cost = Number(cost || 0);
+        state.components[idx] = { ...state.components[idx], interval: Number(interval), lastKm: anchor, cost: Number(cost || 0), note: note || '' };
       } else {
         state.components.push({
           id: 'c_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
-          name, interval: Number(interval), lastKm: anchor, cost: Number(cost || 0)
+          name, interval: Number(interval), lastKm: anchor, cost: Number(cost || 0), note: note || ''
         });
       }
       saveState();
@@ -618,6 +616,9 @@
 
     document.addEventListener('DOMContentLoaded', () => {
       document.querySelectorAll('.tab').forEach(b => b.addEventListener('click', () => switchTab(b.dataset.tab)));
+
+      document.getElementById('modeOem').addEventListener('click', () => { state.severeOil = false; saveState(); render(); });
+      document.getElementById('modeSevere').addEventListener('click', () => { state.severeOil = true; saveState(); render(); });
 
       document.getElementById('btnUpdateOdo').addEventListener('click', () => {
         const val = Number(document.getElementById('odoInput').value);
@@ -632,60 +633,47 @@
         saveState(); render(); toast(`+${b.dataset.km} km`);
       }));
 
-      document.querySelectorAll('.type-btn').forEach(b => b.addEventListener('click', () => {
-        state.profile.type = b.dataset.type;
-        saveState(); render();
-      }));
-
       document.getElementById('btnEditProfile').addEventListener('click', () => {
         const p = state.profile;
-        document.getElementById('pName').value = p.name === 'Belum Diatur' ? '' : p.name;
+        document.getElementById('pName').value = p.name || '';
         document.getElementById('pPlate').value = p.plate === '----' ? '' : p.plate;
-        document.getElementById('pYear').value = p.year || '';
-        document.getElementById('pType').value = p.type || 'matic';
+        document.getElementById('pYear').value = p.year || '2020';
         document.getElementById('pNote').value = p.note || '';
         openModal('modalProfile');
       });
 
       document.getElementById('saveProfile').addEventListener('click', () => {
         state.profile = {
-          name: document.getElementById('pName').value.trim() || 'Belum Diatur',
+          name: document.getElementById('pName').value.trim() || 'Honda ADV 150',
           plate: document.getElementById('pPlate').value.trim().toUpperCase() || '----',
-          year: document.getElementById('pYear').value.trim(),
-          type: document.getElementById('pType').value,
+          year: document.getElementById('pYear').value.trim() || '2020',
           note: document.getElementById('pNote').value.trim()
         };
         saveState(); closeModal('modalProfile'); render(); toast('Profil disimpan');
       });
 
       document.getElementById('btnApplyAllDiag').addEventListener('click', () => {
-        const list = INTERVALS[state.profile.type] || INTERVALS.matic;
-        list.forEach(item => addOrUpdateComponent(item.name, item.interval, item.cost));
-        switchTab('components'); render(); toast('Semua rekomendasi diterapkan');
+        getAdv150OemList(state.severeOil).forEach(item => addOrUpdateComponent(item.name, item.interval, item.cost, item.note));
+        switchTab('components'); render(); toast('Jadwal OEM ADV 150 diterapkan');
       });
 
       document.getElementById('btnOpenAddComp').addEventListener('click', () => {
         document.getElementById('cName').value = '';
-        document.getElementById('cInterval').value = '3000';
+        document.getElementById('cInterval').value = '6000';
         document.getElementById('cLastKm').value = state.odometer || 0;
         document.getElementById('cCost').value = '0';
+        document.getElementById('cNote').value = '';
         openModal('modalComp');
       });
-
-      document.querySelectorAll('.tpl-btn').forEach(b => b.addEventListener('click', () => {
-        document.getElementById('cName').value = b.dataset.name;
-        document.getElementById('cInterval').value = b.dataset.km;
-        document.getElementById('cLastKm').value = state.odometer || 0;
-        document.getElementById('cCost').value = b.dataset.cost;
-      }));
 
       document.getElementById('saveComp').addEventListener('click', () => {
         const name = document.getElementById('cName').value.trim();
         const interval = Number(document.getElementById('cInterval').value);
         const lastKm = Number(document.getElementById('cLastKm').value || 0);
         const cost = Number(document.getElementById('cCost').value || 0);
+        const note = document.getElementById('cNote').value.trim();
         if (!name || interval < 100) return toast('Lengkapi nama & interval KM');
-        state.components.push({ id: 'c_' + Date.now(), name, interval, lastKm, cost });
+        state.components.push({ id: 'c_' + Date.now(), name, interval, lastKm, cost, note });
         saveState(); closeModal('modalComp'); render(); toast('Komponen ditambahkan');
       });
 
@@ -741,12 +729,11 @@
         saveState(); closeModal('modalHistory'); render(); toast('Riwayat servis disimpan');
       });
 
-      // Delegated clicks
       document.body.addEventListener('click', e => {
         const t = e.target;
         if (t.matches('.btn-close')) closeModal(t.dataset.modal);
         if (t.matches('.btn-diag-add')) {
-          addOrUpdateComponent(t.dataset.name, t.dataset.interval, t.dataset.cost);
+          addOrUpdateComponent(t.dataset.name, t.dataset.interval, t.dataset.cost, t.dataset.note);
           render(); toast(`${t.dataset.name} dipantau`);
         }
         if (t.matches('.btn-reset-comp')) {
@@ -792,7 +779,7 @@
         const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
         const url = URL.createObjectURL(blob);
         const a = document.createElement('a');
-        a.href = url; a.download = 'motoguard-backup.json'; a.click();
+        a.href = url; a.download = 'motoguard-adv150-backup.json'; a.click();
         URL.revokeObjectURL(url);
       });
 
