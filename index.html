@@ -1,1966 +1,825 @@
 <!DOCTYPE html>
-<html lang="id" class="dark">
+<html lang="id">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>MotoGuard ID — Sistem Monitoring Kesehatan Motor</title>
-    <!-- Tailwind CSS -->
-    <script src="https://cdn.tailwindcss.com"></script>
-    <!-- Google Fonts: Inter & JetBrains Mono -->
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
-    <!-- Lucide Icons -->
-    <script src="https://unpkg.com/lucide@latest"></script>
-    <script>
-        tailwind.config = {
-            darkMode: 'class',
-            theme: {
-                extend: {
-                    fontFamily: {
-                        sans: ['Inter', 'sans-serif'],
-                        mono: ['JetBrains Mono', 'monospace'],
-                    },
-                    colors: {
-                        slate: {
-                            850: '#151e32',
-                            900: '#0f172a',
-                            950: '#090d16',
-                        }
-                    }
-                }
-            }
-        }
-    </script>
-    <style>
-        /* Custom Scrollbar untuk tampilan dark mode yang bersih */
-        ::-webkit-scrollbar {
-            width: 6px;
-            height: 6px;
-        }
-        ::-webkit-scrollbar-track {
-            background: #0f172a;
-        }
-        ::-webkit-scrollbar-thumb {
-            background: #334155;
-            border-radius: 9999px;
-        }
-        ::-webkit-scrollbar-thumb:hover {
-            background: #475569;
-        }
-        .glass-card {
-            background: rgba(30, 41, 59, 0.72);
-            backdrop-filter: blur(12px);
-            border: 1px solid rgba(51, 65, 85, 0.6);
-        }
-    </style>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>MotoGuard ID — Monitoring Kesehatan Motor</title>
+  <style>
+    :root {
+      --bg: #090d16;
+      --surface: #111827;
+      --surface-2: #172033;
+      --border: #263248;
+      --text: #e5edf8;
+      --muted: #93a4bc;
+      --accent: #0ea5e9;
+      --accent-2: #0284c7;
+      --ok: #10b981;
+      --warn: #f59e0b;
+      --bad: #ef4444;
+      --radius: 14px;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+      background: radial-gradient(circle at top, #101b30 0%, var(--bg) 55%);
+      color: var(--text);
+      line-height: 1.45;
+      min-height: 100vh;
+    }
+    .wrap { max-width: 1120px; margin: 0 auto; padding: 18px 16px 64px; }
+    header {
+      display: flex; flex-wrap: wrap; gap: 12px; align-items: center; justify-content: space-between;
+      margin-bottom: 18px;
+    }
+    .brand { display: flex; align-items: center; gap: 12px; }
+    .logo {
+      width: 40px; height: 40px; border-radius: 11px;
+      background: linear-gradient(135deg, #38bdf8, #2563eb);
+      display: grid; place-items: center; font-weight: 800; color: #fff;
+    }
+    .brand h1 { margin: 0; font-size: 1.15rem; }
+    .brand p { margin: 0; font-size: 0.82rem; color: var(--muted); }
+    .toolbar { display: flex; flex-wrap: wrap; gap: 8px; }
+
+    button, select, input, textarea {
+      font: inherit; color: var(--text);
+      background: var(--surface-2); border: 1px solid var(--border);
+      border-radius: 10px; padding: 9px 12px;
+    }
+    button { cursor: pointer; font-weight: 600; transition: background .15s, border-color .15s, transform .08s; }
+    button:active { transform: scale(0.98); }
+    button:hover { border-color: #3f557a; background: #1e2a42; }
+    .btn-primary { background: var(--accent); border-color: var(--accent); color: #04111d; }
+    .btn-primary:hover { background: #38bdf8; border-color: #38bdf8; }
+    .btn-ok { background: rgba(16,185,129,.16); border-color: rgba(16,185,129,.45); color: #6ee7b7; }
+    .btn-warn { background: rgba(245,158,11,.16); border-color: rgba(245,158,11,.45); color: #fcd34d; }
+    .btn-bad { background: rgba(239,68,68,.16); border-color: rgba(239,68,68,.45); color: #fca5a5; }
+    .btn-sm { padding: 6px 10px; font-size: 0.84rem; border-radius: 8px; }
+
+    .card {
+      background: rgba(17,24,39,.92); border: 1px solid var(--border);
+      border-radius: var(--radius); padding: 16px; margin-bottom: 14px;
+    }
+    .grid-top { display: grid; grid-template-columns: 1.2fr 1fr; gap: 14px; margin-bottom: 14px; }
+    @media (max-width: 820px) { .grid-top { grid-template-columns: 1fr; } }
+
+    .row { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+    .muted { color: var(--muted); font-size: 0.88rem; }
+    .badge {
+      display: inline-flex; align-items: center; gap: 5px;
+      padding: 3px 9px; border-radius: 999px; font-size: 0.78rem; font-weight: 700;
+      border: 1px solid var(--border); background: var(--surface-2);
+    }
+    .b-ok { color: #6ee7b7; border-color: rgba(16,185,129,.4); background: rgba(16,185,129,.12); }
+    .b-warn { color: #fcd34d; border-color: rgba(245,158,11,.4); background: rgba(245,158,11,.12); }
+    .b-bad { color: #fca5a5; border-color: rgba(239,68,68,.4); background: rgba(239,68,68,.12); }
+
+    .odo-big { font-size: 2rem; font-weight: 800; letter-spacing: -0.02em; }
+    .stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin-bottom: 14px; }
+    @media (max-width: 820px) { .stats { grid-template-columns: repeat(2, 1fr); } }
+    .stat-num { font-size: 1.5rem; font-weight: 800; margin-top: 4px; }
+
+    .tabs { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 14px; }
+    .tab.active { background: var(--accent); border-color: var(--accent); color: #04111d; }
+
+    .bar { height: 8px; border-radius: 999px; background: #0c1322; overflow: hidden; margin: 8px 0; border: 1px solid #202c42; }
+    .bar > i { display: block; height: 100%; background: var(--ok); transition: width .25s; }
+    .bar.warn > i { background: var(--warn); }
+    .bar.bad > i { background: var(--bad); }
+
+    .list { display: grid; grid-template-columns: repeat(auto-fill, minmax(290px, 1fr)); gap: 12px; }
+    .item { background: var(--surface-2); border: 1px solid var(--border); border-radius: 12px; padding: 13px; }
+    .item-head { display: flex; justify-content: space-between; gap: 8px; align-items: flex-start; }
+    .item-title { font-weight: 700; }
+
+    table { width: 100%; border-collapse: collapse; font-size: 0.9rem; }
+    th, td { text-align: left; padding: 10px 8px; border-bottom: 1px solid var(--border); }
+    th { color: var(--muted); font-size: 0.8rem; text-transform: uppercase; }
+
+    .banner {
+      padding: 12px 14px; border-radius: 12px; margin-bottom: 14px;
+      border: 1px solid rgba(245,158,11,.45); background: rgba(245,158,11,.12);
+      display: flex; flex-wrap: wrap; justify-content: space-between; gap: 10px; align-items: center;
+    }
+    .banner.bad { border-color: rgba(239,68,68,.55); background: rgba(239,68,68,.14); }
+
+    .modal-backdrop {
+      position: fixed; inset: 0; background: rgba(2,6,14,.74);
+      display: none; place-items: center; padding: 16px; z-index: 50;
+    }
+    .modal-backdrop.open { display: grid; }
+    .modal {
+      width: 100%; max-width: 520px; background: var(--surface);
+      border: 1px solid var(--border); border-radius: 16px; padding: 18px;
+      max-height: 90vh; overflow: auto;
+    }
+    .field { display: flex; flex-direction: column; gap: 5px; margin-bottom: 10px; }
+    .field label { font-size: 0.82rem; color: var(--muted); }
+    .toast {
+      position: fixed; bottom: 18px; right: 18px; z-index: 80;
+      background: #0f172a; border: 1px solid var(--accent); color: var(--text);
+      padding: 10px 14px; border-radius: 10px; font-size: 0.88rem;
+      opacity: 0; transform: translateY(8px); transition: .2s; pointer-events: none;
+    }
+    .toast.show { opacity: 1; transform: translateY(0); }
+    .hidden { display: none !important; }
+  </style>
 </head>
-<body class="bg-slate-950 text-slate-100 font-sans antialiased min-h-screen flex flex-col selection:bg-sky-500 selection:text-white">
-
-    <!-- Toast Notification Container (Pengganti alert()) -->
-    <div id="toast-container" class="fixed bottom-5 right-5 z-[60] flex flex-col gap-2 pointer-events-none max-w-sm w-full px-4 sm:px-0"></div>
-
-    <!-- Top Navigation Bar -->
-    <header class="sticky top-0 z-30 bg-slate-900/90 backdrop-blur-md border-b border-slate-800">
-        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-3">
-            <!-- Brand Logo -->
-            <div class="flex items-center gap-3">
-                <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-sky-500 to-indigo-600 flex items-center justify-center shadow-lg shadow-sky-500/20 shrink-0">
-                    <i data-lucide="gauge" class="w-6 h-6 text-white"></i>
-                </div>
-                <div>
-                    <h1 class="font-bold text-base sm:text-lg tracking-tight text-white leading-none">MotoGuard <span class="text-sky-400">ID</span></h1>
-                    <p class="text-[11px] text-slate-400 mt-0.5">Vehicle Health & Maintenance Telemetry</p>
-                </div>
-            </div>
-
-            <!-- Action Buttons (Backup / Restore / Reset) -->
-            <div class="flex items-center gap-2">
-                <button type="button" id="btn-export" title="Export Backup JSON" class="p-2.5 sm:px-3 sm:py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs font-medium flex items-center gap-1.5 border border-slate-700 transition">
-                    <i data-lucide="download" class="w-4 h-4 text-sky-400"></i>
-                    <span class="hidden md:inline">Export JSON</span>
-                </button>
-                <label title="Import Backup JSON" class="cursor-pointer p-2.5 sm:px-3 sm:py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs font-medium flex items-center gap-1.5 border border-slate-700 transition">
-                    <i data-lucide="upload" class="w-4 h-4 text-emerald-400"></i>
-                    <span class="hidden md:inline">Import JSON</span>
-                    <input type="file" id="import-file" accept=".json" class="hidden">
-                </label>
-                <button type="button" id="btn-reset-all" title="Reset Semua Data" class="p-2.5 sm:px-3 sm:py-2 rounded-xl bg-slate-800 hover:bg-rose-950/60 hover:border-rose-800 text-slate-300 hover:text-rose-300 text-xs font-medium flex items-center gap-1.5 border border-slate-700 transition">
-                    <i data-lucide="rotate-ccw" class="w-4 h-4"></i>
-                    <span class="hidden md:inline">Reset Semua Data</span>
-                </button>
-            </div>
+<body>
+  <div class="wrap">
+    <header>
+      <div class="brand">
+        <div class="logo">MG</div>
+        <div>
+          <h1>MotoGuard ID</h1>
+          <p>Monitoring Kesehatan Motor (Blank Slate • LocalStorage)</p>
         </div>
+      </div>
+      <div class="toolbar">
+        <button id="btnExport" class="btn-sm">Export JSON</button>
+        <button id="btnImport" class="btn-sm">Import JSON</button>
+        <input id="fileImport" type="file" accept="application/json" class="hidden" />
+        <button id="btnResetAll" class="btn-sm btn-bad">Reset Semua Data</button>
+      </div>
     </header>
 
-    <!-- Main Content -->
-    <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6">
+    <div id="complaintBanner" class="banner hidden"></div>
 
-        <!-- SECTION 1: Profil Motor & Update Odometer Utama -->
-        <section class="grid grid-cols-1 lg:grid-cols-12 gap-5">
-            <!-- Kartu Profil Motor -->
-            <div class="lg:col-span-5 glass-card rounded-2xl p-5 flex flex-col justify-between relative overflow-hidden">
-                <div class="absolute -right-8 -top-8 w-32 h-32 bg-sky-500/10 rounded-full blur-2xl pointer-events-none"></div>
-                <div>
-                    <div class="flex items-start justify-between gap-2">
-                        <div class="flex items-center gap-3">
-                            <div class="w-12 h-12 rounded-2xl bg-slate-800 border border-slate-700 flex items-center justify-center text-sky-400 shrink-0">
-                                <i data-lucide="bike" class="w-6 h-6"></i>
-                            </div>
-                            <div>
-                                <div class="flex items-center gap-2 flex-wrap">
-                                    <h2 id="bike-name-display" class="text-lg sm:text-xl font-bold text-slate-400">Belum Diatur</h2>
-                                    <span id="bike-year-display" class="px-2 py-0.5 text-xs font-semibold rounded-md bg-slate-800 text-slate-400 border border-slate-700">----</span>
-                                </div>
-                                <div class="flex items-center gap-2 mt-1">
-                                    <span id="bike-plate-display" class="font-mono text-xs px-2.5 py-0.5 rounded bg-slate-950 border border-slate-700 text-slate-500 tracking-wider uppercase">PLAT NOMOR</span>
-                                    <span id="bike-status-display" class="text-xs text-slate-500 flex items-center gap-1">
-                                        <span class="w-2 h-2 rounded-full bg-slate-600"></span> Kosong
-                                    </span>
-                                    <span id="bike-type-badge" class="text-[10px] font-semibold px-2 py-0.5 rounded-md bg-sky-500/10 text-sky-300 border border-sky-500/30">Matic</span>
-                                </div>
-                            </div>
-                        </div>
-                        <button type="button" id="btn-edit-profile" class="p-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700 transition shrink-0" title="Edit Profil Motor">
-                            <i data-lucide="edit-3" class="w-4 h-4"></i>
-                        </button>
-                    </div>
-                </div>
-
-                <!-- Pemilih Cepat Jenis Motor di Kartu Profil -->
-                <div class="mt-4 pt-3 border-t border-slate-800/60 flex items-center justify-between gap-2">
-                    <span class="text-xs text-slate-400">Jenis Motor:</span>
-                    <div class="flex items-center gap-1 bg-slate-950/70 p-1 rounded-xl border border-slate-800">
-                        <button type="button" data-bike-type="Matic" class="bike-type-btn px-2.5 py-1 rounded-lg text-[11px] font-semibold transition bg-sky-600 text-white">Matic</button>
-                        <button type="button" data-bike-type="Bebek" class="bike-type-btn px-2.5 py-1 rounded-lg text-[11px] font-semibold transition text-slate-400 hover:text-white">Bebek</button>
-                        <button type="button" data-bike-type="Sport / Kopling" class="bike-type-btn px-2.5 py-1 rounded-lg text-[11px] font-semibold transition text-slate-400 hover:text-white">Sport</button>
-                    </div>
-                </div>
-
-                <div class="mt-4 pt-4 border-t border-slate-800/80 flex items-center justify-between text-xs text-slate-400">
-            <!-- Kartu Kontrol Odometer Utama -->
-            <div class="lg:col-span-7 glass-card rounded-2xl p-5 flex flex-col justify-between relative overflow-hidden">
-                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-                    <div>
-                        <span class="text-xs font-semibold uppercase tracking-wider text-sky-400 flex items-center gap-1.5">
-                            <i data-lucide="navigation" class="w-3.5 h-3.5"></i> Odometer Saat Ini
-                        </span>
-                        <div class="flex items-baseline gap-2 mt-1">
-                            <span id="current-odo-display" class="font-mono text-3xl sm:text-4xl font-extrabold text-white tracking-tight">0</span>
-                            <span class="text-sm font-bold text-slate-400">KM</span>
-                        </div>
-                    </div>
-
-                    <!-- Manual Odometer Input -->
-                    <form id="form-manual-odo" class="flex items-center gap-2 w-full sm:w-auto">
-                        <div class="relative flex-1 sm:w-44">
-                            <input type="number" id="manual-odo-input" min="0" placeholder="Set KM baru..." class="w-full bg-slate-900 border border-slate-700 focus:border-sky-500 focus:ring-1 focus:ring-sky-500 rounded-xl px-3.5 py-2.5 text-sm font-mono text-white placeholder-slate-500 outline-none transition">
-                        </div>
-                        <button type="submit" class="px-4 py-2.5 rounded-xl bg-sky-600 hover:bg-sky-500 text-white text-sm font-semibold transition shadow-lg shadow-sky-600/20 shrink-0">
-                            Update
-                        </button>
-                    </form>
-                </div>
-
-                <!-- Quick Add KM Buttons -->
-                <div class="mt-5 pt-4 border-t border-slate-800/80">
-                    <div class="flex flex-wrap items-center justify-between gap-2">
-                        <div class="flex items-center gap-2">
-                            <span class="text-xs text-slate-400">Tambah jarak tempuh harian cepat:</span>
-                            <button type="button" id="btn-jump-diagnose" class="px-2.5 py-1 rounded-lg bg-sky-500/15 hover:bg-sky-500/25 text-sky-300 border border-sky-500/30 text-[11px] font-semibold transition flex items-center gap-1">
-                                <i data-lucide="sparkles" class="w-3 h-3"></i> Lihat Diagnosa
-                            </button>
-                        </div>
-                        <div class="flex flex-wrap items-center gap-2">
-                            <button type="button" data-add-km="5" class="btn-quick-km px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 active:scale-95 text-xs font-mono font-semibold text-sky-300 border border-slate-700 transition">+5 km</button>
-                            <button type="button" data-add-km="10" class="btn-quick-km px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 active:scale-95 text-xs font-mono font-semibold text-sky-300 border border-slate-700 transition">+10 km</button>
-                            <button type="button" data-add-km="25" class="btn-quick-km px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 active:scale-95 text-xs font-mono font-semibold text-sky-300 border border-slate-700 transition">+25 km</button>
-                            <button type="button" data-add-km="50" class="btn-quick-km px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 active:scale-95 text-xs font-mono font-semibold text-sky-300 border border-slate-700 transition">+50 km</button>
-                            <button type="button" data-add-km="100" class="btn-quick-km px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 active:scale-95 text-xs font-mono font-semibold text-indigo-300 border border-slate-700 transition">+100 km</button>
-                        </div>
-                    </div>
-                </div>
+    <div class="grid-top">
+      <section class="card">
+        <div class="item-head">
+          <div>
+            <div class="row">
+              <strong id="profileName" style="font-size:1.15rem;">Belum Diatur</strong>
+              <span id="profilePlate" class="badge">----</span>
+              <span id="profileTypeBadge" class="badge">Matic</span>
             </div>
-        </section>
-
-        <!-- SECTION 2: Dashboard Ringkasan Kesehatan (Health Score) -->
-        <section class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-            <!-- Skor Kesehatan Keseluruhan -->
-            <div class="glass-card rounded-2xl p-5 flex items-center gap-4">
-                <div class="relative w-16 h-16 shrink-0 flex items-center justify-center">
-                    <svg class="w-16 h-16 -rotate-90" viewBox="0 0 36 36">
-                        <path class="text-slate-800" stroke-width="3.5" stroke="currentColor" fill="none" d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831" />
-                        <path id="health-ring-path" class="text-slate-700 transition-all duration-700 ease-out" stroke-dasharray="0, 100" stroke-width="3.5" stroke-linecap="round" stroke="currentColor" fill="none" d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831" />
-                    </svg>
-                    <span id="overall-health-score" class="absolute font-mono text-sm font-bold text-slate-400">-</span>
-                </div>
-                <div>
-                    <p class="text-xs font-medium text-slate-400">Skor Kesehatan Motor</p>
-                    <h3 id="overall-health-label" class="text-base font-bold text-slate-300 mt-0.5">Belum Ada Data</h3>
-                    <p id="total-components-count" class="text-xs text-slate-500 mt-0.5">0 komponen dipantau</p>
-                </div>
-            </div>
-
-            <!-- Kartu Aman -->
-            <div class="glass-card rounded-2xl p-5 flex items-center justify-between">
-                <div>
-                    <p class="text-xs font-medium text-slate-400">Komponen Aman</p>
-                    <div class="flex items-baseline gap-2 mt-1">
-                        <h3 id="count-safe" class="text-2xl font-extrabold text-emerald-400 font-mono">0</h3>
-                        <span class="text-xs text-slate-400">item sehat</span>
-                    </div>
-                    <p class="text-[11px] text-slate-500 mt-1">Sisa umur pakai &gt; 25%</p>
-                </div>
-                <div class="w-12 h-12 rounded-2xl bg-emerald-500/10 border border-emerald-500/20 flex items-center justify-center text-emerald-400">
-                    <i data-lucide="shield-check" class="w-6 h-6"></i>
-                </div>
-            </div>
-
-            <!-- Kartu Perlu Perhatian -->
-            <div class="glass-card rounded-2xl p-5 flex items-center justify-between">
-                <div>
-                    <p class="text-xs font-medium text-slate-400">Segera Servis</p>
-                    <div class="flex items-baseline gap-2 mt-1">
-                        <h3 id="count-warning" class="text-2xl font-extrabold text-amber-400 font-mono">0</h3>
-                        <span class="text-xs text-slate-400">item menipis</span>
-                    </div>
-                    <p class="text-[11px] text-slate-500 mt-1">Sisa umur pakai ≤ 25%</p>
-                </div>
-                <div class="w-12 h-12 rounded-2xl bg-amber-500/10 border border-amber-500/20 flex items-center justify-center text-amber-400">
-                    <i data-lucide="alert-triangle" class="w-6 h-6"></i>
-                </div>
-            </div>
-
-            <!-- Kartu Wajib Ganti & Estimasi Biaya -->
-            <div class="glass-card rounded-2xl p-5 flex items-center justify-between">
-                <div>
-                    <p class="text-xs font-medium text-slate-400">Wajib Ganti / Overdue</p>
-                    <div class="flex items-baseline gap-2 mt-1">
-                        <h3 id="count-critical" class="text-2xl font-extrabold text-rose-400 font-mono">0</h3>
-                        <span class="text-xs text-slate-400">item kritis</span>
-                    </div>
-                    <p class="text-[11px] text-slate-300 mt-1">Est. Biaya: <span id="upcoming-cost" class="font-semibold text-rose-300 font-mono">Rp 0</span></p>
-                </div>
-                <div class="w-12 h-12 rounded-2xl bg-rose-500/10 border border-rose-500/20 flex items-center justify-center text-rose-400">
-                    <i data-lucide="wrench" class="w-6 h-6"></i>
-                </div>
-            </div>
-        </section>
-
-        <!-- SECTION 2.5: Diagnosa & Rekomendasi Servis Otomatis Berdasarkan Odometer -->
-        <section id="section-auto-diagnose" class="glass-card rounded-2xl p-5 border border-sky-500/25 relative overflow-hidden">
-            <div class="absolute -right-12 -top-12 w-48 h-48 bg-sky-500/10 rounded-full blur-3xl pointer-events-none"></div>
-            <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4 pb-4 border-b border-slate-800/80">
-                <div class="flex items-start gap-3">
-                    <div class="w-11 h-11 rounded-2xl bg-sky-500/15 border border-sky-500/30 flex items-center justify-center text-sky-400 shrink-0">
-                        <i data-lucide="stethoscope" class="w-5 h-5"></i>
-                    </div>
-                    <div>
-                        <h3 class="text-base sm:text-lg font-bold text-white flex flex-wrap items-center gap-2">
-                            <span>Diagnosa &amp; Rekomendasi Servis Otomatis</span>
-                            <span id="diag-odo-badge" class="font-mono text-xs px-2.5 py-0.5 rounded-full bg-sky-500/15 text-sky-300 border border-sky-500/30">0 km</span>
-                        </h3>
-                        <p class="text-xs text-slate-400 mt-0.5">Estimasi perawatan standar berdasarkan kelipatan odometer untuk motor <span id="diag-type-label" class="font-semibold text-slate-200">Matic</span> (tanpa membuat riwayat servis palsu).</p>
-                    </div>
-                </div>
-
-                <div class="flex flex-wrap items-center gap-2">
-                    <select id="diag-bike-type-select" class="bg-slate-900 border border-slate-700 focus:border-sky-500 rounded-xl px-3 py-2 text-xs font-semibold text-slate-200 outline-none">
-                        <option value="Matic">Matic</option>
-                        <option value="Bebek">Bebek</option>
-                        <option value="Sport / Kopling">Sport / Kopling</option>
-                    </select>
-                    <button type="button" id="btn-apply-all-diagnose" class="px-4 py-2 rounded-xl bg-sky-600 hover:bg-sky-500 text-white text-xs font-semibold transition shadow-lg shadow-sky-600/20 flex items-center gap-1.5">
-                        <i data-lucide="list-plus" class="w-4 h-4"></i>
-                        <span>Terapkan Semua ke Daftar Komponen</span>
-                    </button>
-                </div>
-            </div>
-
-            <!-- Grid Kartu Rekomendasi Otomatis -->
-            <div id="auto-diagnose-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-3 mt-4">
-                <!-- Diisi secara dinamis oleh JavaScript berdasarkan odometer -->
-            </div>
-        </section>
-
-        <!-- Banner Ringkasan Keluhan Aktif di Dashboard -->
-        <div id="dashboard-complaints-banner" class="hidden glass-card rounded-2xl p-4 border border-amber-500/30 bg-amber-500/5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-            <div class="flex items-center gap-3">
-                <div class="w-10 h-10 rounded-xl bg-amber-500/15 border border-amber-500/30 flex items-center justify-center text-amber-400 shrink-0">
-                    <i data-lucide="message-square-warning" class="w-5 h-5"></i>
-                </div>
-                <div>
-                    <p class="text-xs font-bold text-white flex flex-wrap items-center gap-2">
-                        <span>Ada <span id="banner-complaints-count" class="text-amber-400 font-mono">0</span> keluhan aktif belum ditangani</span>
-                        <span id="banner-danger-badge" class="hidden px-2 py-0.5 text-[10px] rounded-full bg-rose-500/20 text-rose-300 border border-rose-500/40 font-semibold">Ada Urgensi Bahaya!</span>
-                    </p>
-                    <p class="text-[11px] text-slate-400 mt-0.5">Catat penanganan bengkel atau tandai selesai setelah diperbaiki.</p>
-                </div>
-            </div>
-            <button type="button" id="btn-banner-view-complaints" class="px-4 py-2 rounded-xl bg-amber-500/20 hover:bg-amber-500/30 text-amber-300 border border-amber-500/40 text-xs font-semibold transition shrink-0 flex items-center justify-center gap-1.5">
-                <span>Lihat Keluhan</span>
-                <i data-lucide="arrow-right" class="w-3.5 h-3.5"></i>
-            </button>
+            <div id="profileMeta" class="muted" style="margin-top:4px;">Tahun: - • Catatan: -</div>
+          </div>
+          <button id="btnEditProfile" class="btn-sm">Edit Profil</button>
         </div>
-
-        <!-- SECTION 3: Navigation Tabs & Action Bar -->
-        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pt-2 border-b border-slate-800 pb-4">
-            <!-- Tabs -->
-            <div class="flex p-1 rounded-xl bg-slate-900 border border-slate-800 w-full sm:w-auto overflow-x-auto">
-                <button type="button" data-tab="components" id="tab-btn-components" class="tab-btn flex-1 sm:flex-initial px-3 sm:px-4 py-2 rounded-lg text-xs sm:text-sm font-semibold transition flex items-center justify-center gap-2 bg-sky-600 text-white shadow whitespace-nowrap">
-                    <i data-lucide="cpu" class="w-4 h-4"></i>
-                    <span>Komponen</span>
-                </button>
-                <button type="button" data-tab="complaints" id="tab-btn-complaints" class="tab-btn flex-1 sm:flex-initial px-3 sm:px-4 py-2 rounded-lg text-xs sm:text-sm font-semibold transition flex items-center justify-center gap-2 text-slate-400 hover:text-white whitespace-nowrap">
-                    <i data-lucide="message-square-warning" class="w-4 h-4"></i>
-                    <span>Keluhan & Gejala</span>
-                    <span id="complaints-badge" class="px-1.5 py-0.5 text-[10px] rounded-full bg-slate-800 text-slate-300">0</span>
-                </button>
-                <button type="button" data-tab="history" id="tab-btn-history" class="tab-btn flex-1 sm:flex-initial px-3 sm:px-4 py-2 rounded-lg text-xs sm:text-sm font-semibold transition flex items-center justify-center gap-2 text-slate-400 hover:text-white whitespace-nowrap">
-                    <i data-lucide="history" class="w-4 h-4"></i>
-                    <span>Riwayat Servis</span>
-                    <span id="history-badge" class="px-1.5 py-0.5 text-[10px] rounded-full bg-slate-800 text-slate-300">0</span>
-                </button>
-            </div>
-
-            <!-- Action Buttons -->
-            <div class="flex flex-wrap items-center gap-2 w-full sm:w-auto">
-                <button type="button" id="btn-open-add-component" class="flex-1 sm:flex-initial px-3.5 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-white text-xs sm:text-sm font-semibold border border-slate-700 transition flex items-center justify-center gap-1.5">
-                    <i data-lucide="plus-circle" class="w-4 h-4 text-sky-400"></i>
-                    <span>Komponen</span>
-                </button>
-                <button type="button" id="btn-open-add-complaint" class="flex-1 sm:flex-initial px-3.5 py-2.5 rounded-xl bg-amber-600/90 hover:bg-amber-500 text-white text-xs sm:text-sm font-semibold transition shadow-lg shadow-amber-600/20 flex items-center justify-center gap-1.5">
-                    <i data-lucide="alert-circle" class="w-4 h-4"></i>
-                    <span>Lapor Keluhan</span>
-                </button>
-                <button type="button" id="btn-open-manual-service" class="flex-1 sm:flex-initial px-3.5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs sm:text-sm font-semibold transition shadow-lg shadow-emerald-600/20 flex items-center justify-center gap-1.5">
-                    <i data-lucide="clipboard-check" class="w-4 h-4"></i>
-                    <span>Catat Servis</span>
-                </button>
-            </div>
+        <div class="row" style="margin-top:12px;">
+          <span class="muted">Jenis Motor:</span>
+          <button class="btn-sm type-btn" data-type="matic">Matic</button>
+          <button class="btn-sm type-btn" data-type="bebek">Bebek</button>
+          <button class="btn-sm type-btn" data-type="sport">Sport</button>
         </div>
+      </section>
 
-        <!-- TAB 1: Monitoring Komponen -->
-        <section id="view-components" class="space-y-4">
-            <!-- Filter & Sort Bar Komponen -->
-            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                <div class="flex flex-wrap items-center gap-2">
-                    <button type="button" data-comp-filter="all" id="comp-filter-all" class="comp-filter-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-800 text-white border border-slate-600 transition">Semua</button>
-                    <button type="button" data-comp-filter="critical" id="comp-filter-critical" class="comp-filter-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-900 text-slate-400 hover:text-rose-300 border border-slate-800 transition">Wajib Ganti</button>
-                    <button type="button" data-comp-filter="warning" id="comp-filter-warning" class="comp-filter-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-900 text-slate-400 hover:text-amber-300 border border-slate-800 transition">Segera Servis</button>
-                    <button type="button" data-comp-filter="safe" id="comp-filter-safe" class="comp-filter-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-900 text-slate-400 hover:text-emerald-300 border border-slate-800 transition">Aman</button>
-                </div>
-
-                <div class="flex items-center gap-2">
-                    <span class="text-xs text-slate-400">Urutkan:</span>
-                    <select id="sort-components" class="bg-slate-900 border border-slate-700 rounded-lg px-3 py-1.5 text-xs text-slate-200 outline-none focus:border-sky-500">
-                        <option value="health-asc">Paling Kritis Dulu</option>
-                        <option value="health-desc">Paling Sehat Dulu</option>
-                        <option value="name-asc">Nama (A - Z)</option>
-                    </select>
-                </div>
-            </div>
-
-            <!-- Grid Kartu Komponen -->
-            <div id="components-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-                <!-- Diisi secara dinamis oleh JavaScript -->
-            </div>
-        </section>
-
-        <!-- TAB 2: Keluhan & Gejala Motor -->
-        <section id="view-complaints" class="hidden space-y-4">
-            <!-- Filter Bar Keluhan -->
-            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                <div class="flex flex-wrap items-center gap-2">
-                    <button type="button" data-cpl-status="open" id="comp-status-open" class="cpl-status-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-800 text-white border border-slate-600 transition">Belum Ditangani</button>
-                    <button type="button" data-cpl-status="resolved" id="comp-status-resolved" class="cpl-status-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-900 text-slate-400 hover:text-emerald-300 border border-slate-800 transition">Sudah Selesai</button>
-                    <button type="button" data-cpl-status="all" id="comp-status-all" class="cpl-status-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-900 text-slate-400 hover:text-slate-200 border border-slate-800 transition">Semua</button>
-                </div>
-
-                <div class="flex items-center gap-2">
-                    <span class="text-xs text-slate-400">Urgensi:</span>
-                    <select id="filter-complaint-urgency" class="bg-slate-900 border border-slate-700 rounded-lg px-3 py-1.5 text-xs text-slate-200 outline-none focus:border-amber-500">
-                        <option value="all">Semua Tingkat</option>
-                        <option value="Bahaya">Bahaya</option>
-                        <option value="Sedang">Sedang</option>
-                        <option value="Ringan">Ringan</option>
-                    </select>
-                </div>
-            </div>
-
-            <!-- Grid Kartu Keluhan -->
-            <div id="complaints-grid" class="grid grid-cols-1 md:grid-cols-2 gap-4">
-                <!-- Diisi secara dinamis oleh JavaScript -->
-            </div>
-        </section>
-
-        <!-- TAB 3: Riwayat Servis & Catatan Biaya -->
-        <section id="view-history" class="hidden space-y-4">
-            <!-- Summary & Search Bar Riwayat -->
-            <div class="glass-card rounded-2xl p-4 flex flex-col md:flex-row md:items-center justify-between gap-4">
-                <div class="flex flex-wrap items-center gap-6">
-                    <div>
-                        <span class="text-xs text-slate-400">Total Biaya Perawatan</span>
-                        <p id="history-total-cost" class="text-xl font-extrabold text-emerald-400 font-mono mt-0.5">Rp 0</p>
-                    </div>
-                    <div class="h-8 w-px bg-slate-800 hidden sm:block"></div>
-                    <div>
-                        <span class="text-xs text-slate-400">Total Kunjungan / Catatan</span>
-                        <p id="history-total-count" class="text-xl font-extrabold text-white font-mono mt-0.5">0</p>
-                    </div>
-                </div>
-
-                <div class="flex flex-col sm:flex-row gap-2 w-full md:w-auto">
-                    <div class="relative flex-1 sm:w-64">
-                        <i data-lucide="search" class="w-4 h-4 text-slate-500 absolute left-3 top-1/2 -translate-y-1/2"></i>
-                        <input type="text" id="history-search" placeholder="Cari komponen, bengkel, catatan..." class="w-full bg-slate-900 border border-slate-700 focus:border-sky-500 rounded-xl pl-9 pr-3 py-2 text-xs text-white placeholder-slate-500 outline-none">
-                    </div>
-                </div>
-            </div>
-
-            <!-- Tabel Riwayat Servis (Responsif) -->
-            <div class="glass-card rounded-2xl overflow-hidden">
-                <div class="overflow-x-auto">
-                    <table class="w-full text-left border-collapse">
-                        <thead>
-                            <tr class="border-b border-slate-800 bg-slate-900/60 text-[11px] font-semibold uppercase tracking-wider text-slate-400">
-                                <th class="py-3.5 px-4">Tanggal</th>
-                                <th class="py-3.5 px-4">Odometer</th>
-                                <th class="py-3.5 px-4">Komponen / Pekerjaan</th>
-                                <th class="py-3.5 px-4">Bengkel & Catatan</th>
-                                <th class="py-3.5 px-4 text-right">Biaya</th>
-                                <th class="py-3.5 px-4 text-center">Aksi</th>
-                            </tr>
-                        </thead>
-                        <tbody id="history-table-body" class="divide-y divide-slate-800/70 text-sm">
-                            <!-- Diisi secara dinamis oleh JavaScript -->
-                        </tbody>
-                    </table>
-                </div>
-                <div id="history-empty-state" class="hidden py-12 px-4 text-center">
-                    <div class="w-12 h-12 rounded-2xl bg-slate-800 text-slate-500 flex items-center justify-center mx-auto mb-3">
-                        <i data-lucide="file-text" class="w-6 h-6"></i>
-                    </div>
-                    <p class="text-sm font-medium text-slate-300">Belum ada riwayat servis tercatat</p>
-                    <p class="text-xs text-slate-500 mt-1">Klik "Catat Servis / Reset" pada komponen atau tambah servis manual.</p>
-                </div>
-            </div>
-        </section>
-
-    </main>
-
-    <!-- Footer -->
-    <footer class="border-t border-slate-900 py-5 text-center text-xs text-slate-500 mt-10">
-        <p>MotoGuard ID &copy; 2026 — Data tersimpan lokal &amp; aman di browser perangkat Anda.</p>
-    </footer>
-
-    <!-- ========================================== -->
-    <!-- MODALS                                     -->
-    <!-- ========================================== -->
-
-    <!-- MODAL 1: Edit Profil Motor -->
-    <div id="modal-profile" class="modal-backdrop fixed inset-0 z-50 hidden bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-4">
-        <div class="bg-slate-900 border border-slate-800 rounded-2xl max-w-md w-full p-6 shadow-2xl">
-            <div class="flex items-center justify-between mb-4">
-                <h3 class="text-lg font-bold text-white flex items-center gap-2">
-                    <i data-lucide="bike" class="w-5 h-5 text-sky-400"></i> Edit Profil Motor
-                </h3>
-                <button type="button" data-close-modal="modal-profile" class="p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800">
-                    <i data-lucide="x" class="w-5 h-5"></i>
-                </button>
-            </div>
-            <form id="form-profile" class="space-y-4">
-                <div>
-                    <label class="block text-xs font-medium text-slate-400 mb-1">Nama / Tipe Motor</label>
-                    <input type="text" id="input-bike-name" required placeholder="Contoh: Honda Vario 160 / Yamaha NMAX" class="w-full bg-slate-950 border border-slate-700 focus:border-sky-500 rounded-xl px-3.5 py-2.5 text-sm text-white outline-none">
-                </div>
-                <div>
-                    <label class="block text-xs font-medium text-slate-400 mb-1">Jenis Motor (untuk Diagnosa Otomatis)</label>
-                    <select id="input-bike-type" class="w-full bg-slate-950 border border-slate-700 focus:border-sky-500 rounded-xl px-3.5 py-2.5 text-sm text-white outline-none">
-                        <option value="Matic">Matic</option>
-                        <option value="Bebek">Bebek</option>
-                        <option value="Sport / Kopling">Sport / Kopling</option>
-                    </select>
-                </div>
-                <div class="grid grid-cols-2 gap-3">
-                    <div>
-                        <label class="block text-xs font-medium text-slate-400 mb-1">Tanggal Servis</label>
-                        <input type="date" id="srv-date" required class="w-full bg-slate-950 border border-slate-700 focus:border-emerald-500 rounded-xl px-3.5 py-2.5 text-sm text-white outline-none">
-                    </div>
-                    <div>
-                        <label class="block text-xs font-medium text-slate-400 mb-1">Odometer Saat Servis (KM)</label>
-                        <input type="number" id="srv-odo" min="0" required class="w-full bg-slate-950 border border-slate-700 focus:border-emerald-500 rounded-xl px-3.5 py-2.5 text-sm font-mono text-white outline-none">
-                    </div>
-                </div>
-                <div class="grid grid-cols-2 gap-3">
-                    <div>
-                        <label class="block text-xs font-medium text-slate-400 mb-1">Biaya (Rp)</label>
-                        <input type="number" id="srv-cost" min="0" step="500" placeholder="0" class="w-full bg-slate-950 border border-slate-700 focus:border-emerald-500 rounded-xl px-3.5 py-2.5 text-sm font-mono text-white outline-none">
-                    </div>
-                    <div>
-                        <label class="block text-xs font-medium text-slate-400 mb-1">Bengkel (Opsional)</label>
-                        <input type="text" id="srv-workshop" placeholder="AHASS / Bengkel..." class="w-full bg-slate-950 border border-slate-700 focus:border-emerald-500 rounded-xl px-3.5 py-2.5 text-sm text-white outline-none">
-                    </div>
-                </div>
-                <div>
-                    <label class="block text-xs font-medium text-slate-400 mb-1">Catatan (Opsional)</label>
-                    <textarea id="srv-notes" rows="2" placeholder="Merk oli/sparepart, saran mekanik..." class="w-full bg-slate-950 border border-slate-700 focus:border-emerald-500 rounded-xl px-3.5 py-2 text-sm text-white outline-none"></textarea>
-                </div>
-                <div class="flex justify-end gap-2 pt-3 border-t border-slate-800">
-                    <button type="button" data-close-modal="modal-service" class="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-semibold text-slate-300">Batal</button>
-                    <button type="submit" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-xs font-semibold text-white">Simpan Catatan</button>
-                </div>
-            </form>
+      <section class="card">
+        <div class="muted">ODOMETER SAAT INI</div>
+        <div class="row" style="margin-top:4px;">
+          <div class="odo-big"><span id="odoValue">0</span> <span style="font-size:1rem;color:var(--muted);">KM</span></div>
+          <input id="odoInput" type="number" min="0" step="1" placeholder="Set KM baru..." style="width:140px;" />
+          <button id="btnUpdateOdo" class="btn-primary">Update</button>
         </div>
+        <div class="row" style="margin-top:10px;">
+          <button class="btn-sm km-step" data-km="5">+5 km</button>
+          <button class="btn-sm km-step" data-km="10">+10 km</button>
+          <button class="btn-sm km-step" data-km="25">+25 km</button>
+          <button class="btn-sm km-step" data-km="50">+50 km</button>
+          <button class="btn-sm km-step" data-km="100">+100 km</button>
+        </div>
+      </section>
     </div>
 
-    <!-- MODAL 4: Tambah Keluhan / Gejala Motor -->
-    <div id="modal-complaint" class="modal-backdrop fixed inset-0 z-50 hidden bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-4 overflow-y-auto">
-        <div class="bg-slate-900 border border-slate-800 rounded-2xl max-w-lg w-full p-6 shadow-2xl my-auto">
-            <div class="flex items-center justify-between mb-4">
-                <h3 class="text-lg font-bold text-white flex items-center gap-2">
-                    <i data-lucide="message-square-warning" class="w-5 h-5 text-amber-400"></i> Catat Keluhan / Gejala
-                </h3>
-                <button type="button" data-close-modal="modal-complaint" class="p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800">
-                    <i data-lucide="x" class="w-5 h-5"></i>
-                </button>
-            </div>
-            <form id="form-complaint" class="space-y-4">
-                <div>
-                    <label class="block text-xs font-medium text-slate-400 mb-1">Judul Keluhan</label>
-                    <input type="text" id="cpl-title" required placeholder="Contoh: Bunyi decit di area CVT saat gas awal" class="w-full bg-slate-950 border border-slate-700 focus:border-amber-500 rounded-xl px-3.5 py-2.5 text-sm text-white outline-none">
-                </div>
+    <section class="stats">
+      <div class="card">
+        <div class="muted">Skor Kesehatan</div>
+        <div id="scoreVal" class="stat-num">-</div>
+        <div id="scoreSub" class="muted">0 komponen dipantau</div>
+      </div>
+      <div class="card">
+        <div class="muted">Komponen Aman</div>
+        <div id="okCount" class="stat-num" style="color:var(--ok);">0</div>
+        <div class="muted">Sisa &gt; 25%</div>
+      </div>
+      <div class="card">
+        <div class="muted">Segera Servis</div>
+        <div id="warnCount" class="stat-num" style="color:var(--warn);">0</div>
+        <div class="muted">Sisa &le; 25%</div>
+      </div>
+      <div class="card">
+        <div class="muted">Wajib Ganti / Overdue</div>
+        <div id="badCount" class="stat-num" style="color:var(--bad);">0</div>
+        <div id="estCost" class="muted">Est. Biaya: Rp 0</div>
+      </div>
+    </section>
 
-                <div class="grid grid-cols-2 gap-3">
-                    <div>
-                        <label class="block text-xs font-medium text-slate-400 mb-1">Kategori / Area</label>
-                        <select id="cpl-category" required class="w-full bg-slate-950 border border-slate-700 focus:border-amber-500 rounded-xl px-3 py-2.5 text-sm text-white outline-none">
-                            <option value="Mesin">Mesin</option>
-                            <option value="CVT/Transmisi">CVT/Transmisi</option>
-                            <option value="Rem">Rem</option>
-                            <option value="Kaki-kaki">Kaki-kaki</option>
-                            <option value="Kelistrikan">Kelistrikan</option>
-                            <option value="Bodi">Bodi</option>
-                            <option value="Lainnya">Lainnya</option>
-                        </select>
-                    </div>
-                    <div>
-                        <label class="block text-xs font-medium text-slate-400 mb-1">Tingkat Urgensi</label>
-                        <select id="cpl-urgency" required class="w-full bg-slate-950 border border-slate-700 focus:border-amber-500 rounded-xl px-3 py-2.5 text-sm text-white outline-none">
-                            <option value="Ringan">Ringan</option>
-                            <option value="Sedang" selected>Sedang</option>
-                            <option value="Bahaya">Bahaya</option>
-                        </select>
-                    </div>
-                </div>
+    <nav class="tabs">
+      <button class="tab active" data-tab="diagnosa">Diagnosa Odometer</button>
+      <button class="tab" data-tab="components">Komponen (<span id="tabCompCount">0</span>)</button>
+      <button class="tab" data-tab="complaints">Keluhan (<span id="tabCompOpen">0</span>)</button>
+      <button class="tab" data-tab="history">Riwayat Servis (<span id="tabHistCount">0</span>)</button>
+    </nav>
 
-                <div class="grid grid-cols-2 gap-3">
-                    <div>
-                        <label class="block text-xs font-medium text-slate-400 mb-1">Tanggal Dirasakan</label>
-                        <input type="date" id="cpl-date" required class="w-full bg-slate-950 border border-slate-700 focus:border-amber-500 rounded-xl px-3.5 py-2.5 text-sm text-white outline-none">
-                    </div>
-                    <div>
-                        <label class="block text-xs font-medium text-slate-400 mb-1">Odometer Saat Itu (KM)</label>
-                        <input type="number" id="cpl-odo" min="0" required class="w-full bg-slate-950 border border-slate-700 focus:border-amber-500 rounded-xl px-3.5 py-2.5 text-sm font-mono text-white outline-none">
-                    </div>
-                </div>
-
-                <div>
-                    <label class="block text-xs font-medium text-slate-400 mb-1">Deskripsi / Kronologi Singkat</label>
-                    <textarea id="cpl-desc" rows="3" placeholder="Kapan mulai terasa, kondisi jalan, atau gejala tambahan yang muncul..." class="w-full bg-slate-950 border border-slate-700 focus:border-amber-500 rounded-xl px-3.5 py-2 text-sm text-white outline-none"></textarea>
-                </div>
-
-                <div class="flex justify-end gap-2 pt-3 border-t border-slate-800">
-                    <button type="button" data-close-modal="modal-complaint" class="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-semibold text-slate-300">Batal</button>
-                    <button type="submit" class="px-4 py-2 rounded-xl bg-amber-600 hover:bg-amber-500 text-xs font-semibold text-white">Simpan Keluhan</button>
-                </div>
-            </form>
+    <section id="panel-diagnosa" class="card">
+      <div class="item-head" style="margin-bottom:12px;">
+        <div>
+          <h2 style="margin:0;font-size:1.05rem;">Diagnosa &amp; Rekomendasi Servis Otomatis</h2>
+          <div class="muted">Patokan kelipatan KM standar (tidak mengisi riwayat servis palsu).</div>
         </div>
+        <button id="btnApplyAllDiag" class="btn-primary btn-sm">Terapkan Semua ke Daftar Komponen</button>
+      </div>
+      <div id="diagList" class="list"></div>
+    </section>
+
+    <section id="panel-components" class="card hidden">
+      <div class="item-head" style="margin-bottom:12px;">
+        <div>
+          <h2 style="margin:0;font-size:1.05rem;">Daftar Komponen Dipantau</h2>
+          <div class="muted">Pantau sisa umur pakai berdasarkan odometer &amp; reset saat servis.</div>
+        </div>
+        <button id="btnOpenAddComp" class="btn-primary btn-sm">+ Tambah Komponen</button>
+      </div>
+      <div id="compList" class="list"></div>
+    </section>
+
+    <section id="panel-complaints" class="card hidden">
+      <div class="item-head" style="margin-bottom:12px;">
+        <div class="row">
+          <h2 style="margin:0;font-size:1.05rem;">Keluhan &amp; Gejala</h2>
+          <select id="filterComplaintStatus">
+            <option value="open">Belum Ditangani</option>
+            <option value="resolved">Sudah Selesai</option>
+            <option value="all">Semua</option>
+          </select>
+        </div>
+        <button id="btnOpenAddComplaint" class="btn-primary btn-sm">+ Catat Keluhan</button>
+      </div>
+      <div id="complaintList" class="list"></div>
+    </section>
+
+    <section id="panel-history" class="card hidden">
+      <div class="item-head" style="margin-bottom:12px;">
+        <div>
+          <h2 style="margin:0;font-size:1.05rem;">Riwayat Servis &amp; Biaya</h2>
+          <div class="muted">Catatan pengerjaan nyata yang kamu input sendiri.</div>
+        </div>
+        <button id="btnOpenAddHistory" class="btn-primary btn-sm">+ Catat Servis</button>
+      </div>
+      <div style="overflow:auto;">
+        <table>
+          <thead>
+            <tr>
+              <th>Tanggal</th>
+              <th>KM</th>
+              <th>Komponen / Solusi</th>
+              <th>Bengkel</th>
+              <th>Biaya</th>
+              <th>Aksi</th>
+            </tr>
+          </thead>
+          <tbody id="historyBody"></tbody>
+        </table>
+      </div>
+    </section>
+  </div>
+
+  <!-- Modal Profil -->
+  <div id="modalProfile" class="modal-backdrop">
+    <div class="modal">
+      <h3 style="margin-top:0;">Edit Profil Motor</h3>
+      <div class="field"><label>Nama / Tipe Motor</label><input id="pName" placeholder="Contoh: Vario 160" /></div>
+      <div class="field"><label>Plat Nomor</label><input id="pPlate" placeholder="Contoh: B 1234 XYZ" /></div>
+      <div class="field"><label>Tahun</label><input id="pYear" type="number" placeholder="Contoh: 2023" /></div>
+      <div class="field">
+        <label>Jenis Motor</label>
+        <select id="pType">
+          <option value="matic">Matic</option>
+          <option value="bebek">Bebek</option>
+          <option value="sport">Sport</option>
+        </select>
+      </div>
+      <div class="field"><label>Catatan</label><textarea id="pNote" rows="2" placeholder="Opsional"></textarea></div>
+      <div class="row" style="justify-content:flex-end;">
+        <button class="btn-close" data-modal="modalProfile">Batal</button>
+        <button id="saveProfile" class="btn-primary">Simpan</button>
+      </div>
     </div>
+  </div>
 
-    <!-- MODAL 5: Tandai Keluhan Selesai & Opsional Catat ke Riwayat Servis -->
-    <div id="modal-resolve-complaint" class="modal-backdrop fixed inset-0 z-50 hidden bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-4 overflow-y-auto">
-        <div class="bg-slate-900 border border-slate-800 rounded-2xl max-w-md w-full p-6 shadow-2xl my-auto">
-            <div class="flex items-center justify-between mb-4">
-                <h3 class="text-lg font-bold text-white flex items-center gap-2">
-                    <i data-lucide="check-circle-2" class="w-5 h-5 text-emerald-400"></i> Tandai Keluhan Selesai
-                </h3>
-                <button type="button" data-close-modal="modal-resolve-complaint" class="p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800">
-                    <i data-lucide="x" class="w-5 h-5"></i>
-                </button>
+  <!-- Modal Komponen -->
+  <div id="modalComp" class="modal-backdrop">
+    <div class="modal">
+      <h3 style="margin-top:0;">Tambah Komponen</h3>
+      <div class="row" style="margin-bottom:10px;">
+        <button class="btn-sm tpl-btn" data-name="Oli Mesin" data-km="3000" data-cost="65000">Oli Mesin</button>
+        <button class="btn-sm tpl-btn" data-name="Oli Gardan" data-km="8000" data-cost="25000">Oli Gardan</button>
+        <button class="btn-sm tpl-btn" data-name="Filter Udara" data-km="12000" data-cost="65000">Filter Udara</button>
+        <button class="btn-sm tpl-btn" data-name="Busi" data-km="10000" data-cost="35000">Busi</button>
+        <button class="btn-sm tpl-btn" data-name="V-Belt Set" data-km="24000" data-cost="220000">V-Belt Set</button>
+      </div>
+      <div class="field"><label>Nama Komponen</label><input id="cName" /></div>
+      <div class="field"><label>Interval (KM)</label><input id="cInterval" type="number" min="100" value="3000" /></div>
+      <div class="field"><label>Odometer Servis Terakhir (KM)</label><input id="cLastKm" type="number" min="0" value="0" /></div>
+      <div class="field"><label>Estimasi Biaya (Rp)</label><input id="cCost" type="number" min="0" value="0" /></div>
+      <div class="row" style="justify-content:flex-end;">
+        <button class="btn-close" data-modal="modalComp">Batal</button>
+        <button id="saveComp" class="btn-primary">Simpan</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal Keluhan -->
+  <div id="modalComplaint" class="modal-backdrop">
+    <div class="modal">
+      <h3 style="margin-top:0;">Catat Keluhan / Gejala</h3>
+      <div class="field"><label>Judul Keluhan</label><input id="qTitle" placeholder="Contoh: Gredek saat tarikan awal" /></div>
+      <div class="field">
+        <label>Urgensi</label>
+        <select id="qUrgency">
+          <option value="ringan">Ringan</option>
+          <option value="sedang">Sedang</option>
+          <option value="bahaya">Bahaya</option>
+        </select>
+      </div>
+      <div class="field"><label>Deskripsi / Kronologi</label><textarea id="qDesc" rows="3"></textarea></div>
+      <div class="row" style="justify-content:flex-end;">
+        <button class="btn-close" data-modal="modalComplaint">Batal</button>
+        <button id="saveComplaint" class="btn-primary">Simpan</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal Riwayat Servis -->
+  <div id="modalHistory" class="modal-backdrop">
+    <div class="modal">
+      <h3 style="margin-top:0;">Catat Riwayat Servis</h3>
+      <div class="field"><label>Tanggal</label><input id="hDate" type="date" /></div>
+      <div class="field"><label>KM</label><input id="hKm" type="number" min="0" /></div>
+      <div class="field"><label>Komponen / Solusi</label><input id="hTitle" /></div>
+      <div class="field"><label>Bengkel</label><input id="hShop" placeholder="Opsional" /></div>
+      <div class="field"><label>Biaya (Rp)</label><input id="hCost" type="number" min="0" value="0" /></div>
+      <div class="row" style="justify-content:flex-end;">
+        <button class="btn-close" data-modal="modalHistory">Batal</button>
+        <button id="saveHistory" class="btn-primary">Simpan</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast" class="toast"></div>
+
+  <script>
+    const STORAGE_KEY = 'motoguard_blank_v1';
+    const INTERVALS = {
+      matic: [
+        { name: 'Oli Mesin', interval: 3000, cost: 65000 },
+        { name: 'Oli Gardan', interval: 8000, cost: 25000 },
+        { name: 'Busi', interval: 10000, cost: 35000 },
+        { name: 'Filter Udara', interval: 12000, cost: 65000 },
+        { name: 'Kampas Rem', interval: 15000, cost: 85000 },
+        { name: 'V-Belt & Roller', interval: 24000, cost: 240000 },
+        { name: 'Minyak Rem / Servis Besar', interval: 40000, cost: 350000 }
+      ],
+      bebek: [
+        { name: 'Oli Mesin', interval: 3000, cost: 60000 },
+        { name: 'Rantai & Gear Set', interval: 15000, cost: 220000 },
+        { name: 'Busi', interval: 10000, cost: 30000 },
+        { name: 'Filter Udara', interval: 12000, cost: 55000 },
+        { name: 'Kampas Rem', interval: 15000, cost: 75000 },
+        { name: 'Servis Besar', interval: 40000, cost: 320000 }
+      ],
+      sport: [
+        { name: 'Oli Mesin', interval: 4000, cost: 110000 },
+        { name: 'Filter Oli', interval: 8000, cost: 65000 },
+        { name: 'Rantai & Gear Set', interval: 18000, cost: 450000 },
+        { name: 'Busi', interval: 12000, cost: 75000 },
+        { name: 'Coolant', interval: 24000, cost: 90000 },
+        { name: 'Servis Besar', interval: 40000, cost: 550000 }
+      ]
+    };
+
+    const defaultState = () => ({
+      profile: { name: 'Belum Diatur', plate: '----', year: '', type: 'matic', note: '' },
+      odometer: 0,
+      components: [],
+      complaints: [],
+      history: []
+    });
+
+    let state = loadState();
+    let activeTab = 'diagnosa';
+    let resolvingComplaintId = null;
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return defaultState();
+        const parsed = JSON.parse(raw);
+        return { ...defaultState(), ...parsed, profile: { ...defaultState().profile, ...(parsed.profile || {}) } };
+      } catch {
+        return defaultState();
+      }
+    }
+
+    function saveState() {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+    }
+
+    function toast(msg) {
+      const el = document.getElementById('toast');
+      el.textContent = msg;
+      el.classList.add('show');
+      clearTimeout(toast._t);
+      toast._t = setTimeout(() => el.classList.remove('show'), 2200);
+    }
+
+    function fmtRp(n) {
+      return 'Rp ' + Number(n || 0).toLocaleString('id-ID');
+    }
+
+    function esc(s) {
+      return String(s || '').replace(/[&<>"']/g, c => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[c]));
+    }
+
+    function openModal(id) { document.getElementById(id).classList.add('open'); }
+    function closeModal(id) { document.getElementById(id).classList.remove('open'); }
+
+    function calcDiag(item) {
+      const odo = Number(state.odometer || 0);
+      const last = Number(item.lastKm ?? (Math.floor(odo / item.interval) * item.interval));
+      const used = Math.max(0, odo - last);
+      const rem = item.interval - used;
+      const pct = Math.max(0, Math.min(100, Math.round((rem / item.interval) * 100)));
+      let status = 'ok', label = 'Aman';
+      if (rem <= 0) { status = 'bad'; label = 'Wajib Cek / Lewat'; }
+      else if (pct <= 25) { status = 'warn'; label = 'Mendekat'; }
+      return { last, used, rem, pct, status, label };
+    }
+
+    function render() {
+      const p = state.profile;
+      document.getElementById('profileName').textContent = p.name || 'Belum Diatur';
+      document.getElementById('profilePlate').textContent = p.plate || '----';
+      document.getElementById('profileTypeBadge').textContent = p.type.charAt(0).toUpperCase() + p.type.slice(1);
+      document.getElementById('profileMeta').textContent = `Tahun: ${p.year || '-'} • Catatan: ${p.note || '-'}`;
+      document.querySelectorAll('.type-btn').forEach(b => b.classList.toggle('btn-primary', b.dataset.type === p.type));
+
+      document.getElementById('odoValue').textContent = Number(state.odometer || 0).toLocaleString('id-ID');
+
+      let ok = 0, warn = 0, bad = 0, estCost = 0, scoreSum = 0;
+      state.components.forEach(c => {
+        const d = calcDiag({ name: c.name, interval: c.interval, lastKm: c.lastKm });
+        scoreSum += d.pct;
+        if (d.status === 'ok') ok++;
+        else if (d.status === 'warn') { warn++; estCost += Number(c.cost || 0); }
+        else { bad++; estCost += Number(c.cost || 0); }
+      });
+
+      document.getElementById('okCount').textContent = ok;
+      document.getElementById('warnCount').textContent = warn;
+      document.getElementById('badCount').textContent = bad;
+      document.getElementById('estCost').textContent = 'Est. Biaya: ' + fmtRp(estCost);
+
+      if (state.components.length === 0) {
+        document.getElementById('scoreVal').textContent = '-';
+        document.getElementById('scoreSub').textContent = '0 komponen dipantau';
+      } else {
+        const avg = Math.round(scoreSum / state.components.length);
+        document.getElementById('scoreVal').textContent = avg + '%';
+        document.getElementById('scoreSub').textContent = `${state.components.length} komponen dipantau`;
+      }
+
+      const openComplaints = state.complaints.filter(q => q.status === 'open');
+      const banner = document.getElementById('complaintBanner');
+      if (openComplaints.length > 0) {
+        const hasDanger = openComplaints.some(q => q.urgency === 'bahaya');
+        banner.className = 'banner' + (hasDanger ? ' bad' : '');
+        banner.innerHTML = `<div><strong>${openComplaints.length} keluhan aktif</strong> — ${esc(openComplaints[0].title)}</div><button id="btnJumpComplaints" class="btn-sm">Lihat Keluhan</button>`;
+        document.getElementById('btnJumpComplaints').onclick = () => switchTab('complaints');
+      } else {
+        banner.className = 'banner hidden';
+      }
+
+      document.getElementById('tabCompCount').textContent = state.components.length;
+      document.getElementById('tabCompOpen').textContent = openComplaints.length;
+      document.getElementById('tabHistCount').textContent = state.history.length;
+
+      // Diagnosa
+      const baseList = INTERVALS[p.type] || INTERVALS.matic;
+      document.getElementById('diagList').innerHTML = baseList.map(item => {
+        const d = calcDiag(item);
+        const already = state.components.some(c => c.name.toLowerCase() === item.name.toLowerCase());
+        const subText = d.rem <= 0
+          ? `Lewat ${Math.abs(d.rem).toLocaleString('id-ID')} km dari milestone ${d.last.toLocaleString('id-ID')} km`
+          : `Sisa ~${d.rem.toLocaleString('id-ID')} km (interval ${item.interval.toLocaleString('id-ID')} km)`;
+        return `
+          <div class="item">
+            <div class="item-head">
+              <div>
+                <div class="item-title">${esc(item.name)}</div>
+                <div class="muted">${subText}</div>
+              </div>
+              <span class="badge b-${d.status}">${d.label}</span>
             </div>
-            <form id="form-resolve-complaint" class="space-y-4">
-                <input type="hidden" id="res-cpl-id">
+            <div class="bar ${d.status}"><i style="width:${d.pct}%"></i></div>
+            <div class="row" style="justify-content:space-between;">
+              <span class="muted">Est: ${fmtRp(item.cost)}</span>
+              <button class="btn-sm btn-diag-add" data-name="${esc(item.name)}" data-interval="${item.interval}" data-cost="${item.cost}">
+                ${already ? 'Pantau Ulang' : '+ Pantau'}
+              </button>
+            </div>
+          </div>`;
+      }).join('');
 
-                <div class="p-3 rounded-xl bg-slate-950 border border-slate-800">
-                    <p class="text-[11px] text-slate-500">Keluhan yang ditangani:</p>
-                    <p id="res-cpl-title" class="text-sm font-semibold text-white mt-0.5">-</p>
-                </div>
-
+      // Components
+      const compEl = document.getElementById('compList');
+      if (state.components.length === 0) {
+        compEl.innerHTML = `<div class="muted">Belum ada komponen. Klik <b>Diagnosa Odometer → Terapkan Semua</b> atau <b>+ Tambah Komponen</b>.</div>`;
+      } else {
+        compEl.innerHTML = state.components.map(c => {
+          const d = calcDiag(c);
+          return `
+            <div class="item">
+              <div class="item-head">
                 <div>
-                    <label class="block text-xs font-medium text-slate-400 mb-1">Solusi / Tindakan Bengkel</label>
-                    <textarea id="res-cpl-solution" rows="2" placeholder="Misal: Bersihkan CVT, ganti kampas ganda / vanbelt..." class="w-full bg-slate-950 border border-slate-700 focus:border-emerald-500 rounded-xl px-3.5 py-2 text-sm text-white outline-none"></textarea>
+                  <div class="item-title">${esc(c.name)}</div>
+                  <div class="muted">Last: ${Number(c.lastKm).toLocaleString('id-ID')} km • Interval: ${Number(c.interval).toLocaleString('id-ID')} km</div>
                 </div>
+                <span class="badge b-${d.status}">${d.pct}%</span>
+              </div>
+              <div class="bar ${d.status}"><i style="width:${d.pct}%"></i></div>
+              <div class="row" style="justify-content:space-between;">
+                <button class="btn-sm btn-ok btn-reset-comp" data-id="${c.id}">Catat Servis / Reset</button>
+                <button class="btn-sm btn-bad btn-del-comp" data-id="${c.id}">Hapus</button>
+              </div>
+            </div>`;
+        }).join('');
+      }
 
-                <label class="flex items-center gap-2.5 p-3 rounded-xl bg-slate-950/70 border border-slate-800 cursor-pointer">
-                    <input type="checkbox" id="res-cpl-add-history" checked class="w-4 h-4 rounded accent-emerald-500">
-                    <span class="text-xs text-slate-200 font-medium">Sekaligus catat ke Riwayat Servis &amp; Biaya</span>
-                </label>
-
-                <div id="res-history-fields" class="space-y-3 pt-1">
-                    <div class="grid grid-cols-2 gap-3">
-                        <div>
-                            <label class="block text-xs font-medium text-slate-400 mb-1">Tanggal Selesai</label>
-                            <input type="date" id="res-cpl-date" class="w-full bg-slate-950 border border-slate-700 focus:border-emerald-500 rounded-xl px-3 py-2 text-xs text-white outline-none">
-                        </div>
-                        <div>
-                            <label class="block text-xs font-medium text-slate-400 mb-1">Odometer (KM)</label>
-                            <input type="number" id="res-cpl-odo" min="0" class="w-full bg-slate-950 border border-slate-700 focus:border-emerald-500 rounded-xl px-3 py-2 text-xs font-mono text-white outline-none">
-                        </div>
-                    </div>
-                    <div class="grid grid-cols-2 gap-3">
-                        <div>
-                            <label class="block text-xs font-medium text-slate-400 mb-1">Biaya Perbaikan (Rp)</label>
-                            <input type="number" id="res-cpl-cost" min="0" step="500" placeholder="0" class="w-full bg-slate-950 border border-slate-700 focus:border-emerald-500 rounded-xl px-3 py-2 text-xs font-mono text-white outline-none">
-                        </div>
-                        <div>
-                            <label class="block text-xs font-medium text-slate-400 mb-1">Nama Bengkel</label>
-                            <input type="text" id="res-cpl-workshop" placeholder="Bengkel langganan" class="w-full bg-slate-950 border border-slate-700 focus:border-emerald-500 rounded-xl px-3 py-2 text-xs text-white outline-none">
-                        </div>
-                    </div>
-                </div>
-
-                <div class="flex justify-end gap-2 pt-3 border-t border-slate-800">
-                    <button type="button" data-close-modal="modal-resolve-complaint" class="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-semibold text-slate-300">Batal</button>
-                    <button type="submit" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-xs font-semibold text-white">Simpan &amp; Selesai</button>
-                </div>
-            </form>
-        </div>
-    </div>
-
-    <!-- MODAL 6: Konfirmasi Reset / Hapus (Pengganti confirm()) -->
-    <div id="modal-confirm" class="modal-backdrop fixed inset-0 z-50 hidden bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-4">
-        <div class="bg-slate-900 border border-slate-800 rounded-2xl max-w-sm w-full p-6 shadow-2xl text-center">
-            <div class="w-12 h-12 rounded-2xl bg-rose-500/10 border border-rose-500/20 text-rose-400 flex items-center justify-center mx-auto mb-3">
-                <i data-lucide="alert-circle" class="w-6 h-6"></i>
+      // Complaints
+      const filter = document.getElementById('filterComplaintStatus').value;
+      const qList = state.complaints.filter(q => filter === 'all' ? true : q.status === filter);
+      const qEl = document.getElementById('complaintList');
+      if (qList.length === 0) {
+        qEl.innerHTML = `<div class="muted">Tidak ada keluhan pada filter ini.</div>`;
+      } else {
+        qEl.innerHTML = qList.map(q => `
+          <div class="item">
+            <div class="item-head">
+              <div>
+                <div class="item-title">${esc(q.title)}</div>
+                <div class="muted">KM ${Number(q.km || 0).toLocaleString('id-ID')} • ${q.status === 'open' ? 'Belum Ditangani' : 'Selesai'}</div>
+              </div>
+              <span class="badge b-${q.urgency === 'bahaya' ? 'bad' : q.urgency === 'sedang' ? 'warn' : 'ok'}">${q.urgency}</span>
             </div>
-            <h3 id="confirm-title" class="text-base font-bold text-white">Konfirmasi Tindakan</h3>
-            <p id="confirm-message" class="text-xs text-slate-400 mt-1.5 leading-relaxed">Apakah Anda yakin ingin melanjutkan?</p>
-            <div class="flex items-center justify-center gap-2 mt-5">
-                <button type="button" data-close-modal="modal-confirm" class="flex-1 px-4 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-semibold text-slate-300">Batal</button>
-                <button type="button" id="confirm-action-btn" class="flex-1 px-4 py-2.5 rounded-xl bg-rose-600 hover:bg-rose-500 text-xs font-semibold text-white">Ya, Lanjutkan</button>
+            <p class="muted" style="margin:8px 0;">${esc(q.desc || '-')}</p>
+            <div class="row">
+              ${q.status === 'open' ? `<button class="btn-sm btn-ok btn-resolve-q" data-id="${q.id}">Selesai &amp; Catat Servis</button>` : ''}
+              <button class="btn-sm btn-bad btn-del-q" data-id="${q.id}">Hapus</button>
             </div>
-        </div>
-    </div>
-
-    <!-- JavaScript Application Logic -->
-    <script>
-        document.addEventListener('DOMContentLoaded', () => {
-            // ==========================================
-            // 1. CONSTANTS, TEMPLATES & STATE (BLANK SLATE)
-            // ==========================================
-            const STORAGE_KEY = 'motoguard_blank_v1';
-
-            // Standar Interval Servis untuk Diagnosa Otomatis Berdasarkan Jenis Motor
-            const AUTO_DIAGNOSE_PRESETS = {
-                'Matic': [
-                    { name: 'Oli Mesin', intervalKm: 2500, intervalMonths: 2, estimatedCost: 65000 },
-                    { name: 'Oli Gardan', intervalKm: 8000, intervalMonths: 6, estimatedCost: 25000 },
-                    { name: 'Busi', intervalKm: 8000, intervalMonths: 12, estimatedCost: 35000 },
-                    { name: 'Kampas Rem', intervalKm: 10000, intervalMonths: 12, estimatedCost: 75000 },
-                    { name: 'Filter Udara', intervalKm: 12000, intervalMonths: 12, estimatedCost: 55000 },
-                    { name: 'V-Belt & Roller', intervalKm: 20000, intervalMonths: 24, estimatedCost: 185000 },
-                    { name: 'Air Radiator / Coolant', intervalKm: 24000, intervalMonths: 24, estimatedCost: 45000 },
-                    { name: 'Minyak Rem & Servis Besar', intervalKm: 40000, intervalMonths: 36, estimatedCost: 250000 }
-                ],
-                'Bebek': [
-                    { name: 'Oli Mesin', intervalKm: 2500, intervalMonths: 2, estimatedCost: 60000 },
-                    { name: 'Busi', intervalKm: 8000, intervalMonths: 12, estimatedCost: 30000 },
-                    { name: 'Kampas Rem', intervalKm: 10000, intervalMonths: 12, estimatedCost: 65000 },
-                    { name: 'Filter Udara', intervalKm: 12000, intervalMonths: 12, estimatedCost: 45000 },
-                    { name: 'Rantai & Gear Set', intervalKm: 15000, intervalMonths: 18, estimatedCost: 180000 },
-                    { name: 'Air Radiator / Coolant', intervalKm: 24000, intervalMonths: 24, estimatedCost: 45000 },
-                    { name: 'Kampas Kopling', intervalKm: 25000, intervalMonths: 24, estimatedCost: 150000 },
-                    { name: 'Minyak Rem & Servis Besar', intervalKm: 40000, intervalMonths: 36, estimatedCost: 220000 }
-                ],
-                'Sport / Kopling': [
-                    { name: 'Oli Mesin', intervalKm: 2500, intervalMonths: 2, estimatedCost: 85000 },
-                    { name: 'Busi', intervalKm: 8000, intervalMonths: 12, estimatedCost: 45000 },
-                    { name: 'Kampas Rem', intervalKm: 10000, intervalMonths: 12, estimatedCost: 85000 },
-                    { name: 'Filter Udara', intervalKm: 12000, intervalMonths: 12, estimatedCost: 65000 },
-                    { name: 'Rantai & Gear Set', intervalKm: 15000, intervalMonths: 18, estimatedCost: 260000 },
-                    { name: 'Air Radiator / Coolant', intervalKm: 24000, intervalMonths: 24, estimatedCost: 60000 },
-                    { name: 'Kampas Kopling', intervalKm: 25000, intervalMonths: 24, estimatedCost: 200000 },
-                    { name: 'Minyak Rem & Servis Besar', intervalKm: 40000, intervalMonths: 36, estimatedCost: 300000 }
-                ]
-            };
-
-            const COMPONENT_TEMPLATES = [
-                { name: 'Oli Mesin', intervalKm: 2000, intervalMonths: 2, estimatedCost: 65000 },
-                { name: 'Oli Gardan', intervalKm: 6000, intervalMonths: 6, estimatedCost: 25000 },
-                { name: 'Kampas Rem', intervalKm: 10000, intervalMonths: 12, estimatedCost: 75000 },
-                { name: 'Filter Udara', intervalKm: 12000, intervalMonths: 12, estimatedCost: 55000 },
-                { name: 'Busi', intervalKm: 8000, intervalMonths: 12, estimatedCost: 35000 },
-                { name: 'V-Belt', intervalKm: 24000, intervalMonths: 24, estimatedCost: 165000 },
-                { name: 'Coolant', intervalKm: 12000, intervalMonths: 12, estimatedCost: 45000 },
-                { name: 'Aki', intervalKm: 30000, intervalMonths: 24, estimatedCost: 260000 },
-                { name: 'Ban', intervalKm: 20000, intervalMonths: 24, estimatedCost: 350000 }
-            ];
-
-            function getTodayDate() {
-                return new Date().toISOString().split('T')[0];
-            }
-
-            function getDefaultData() {
-                return {
-                    profile: {
-                        name: '',
-                        plate: '',
-                        year: '',
-                        bikeType: 'Matic',
-                        odometer: 0,
-                        lastUpdated: ''
-                    },
-                    components: [],
-                    complaints: [],
-                    history: []
-                };
-            }
-
-            let appState = loadState();
-            let currentComponentFilter = 'all';
-            let currentComplaintStatusFilter = 'open';
-            let pendingConfirmCallback = null;
-
-            function loadState() {
-                try {
-                    const raw = localStorage.getItem(STORAGE_KEY);
-                    if (raw) {
-                        const parsed = JSON.parse(raw);
-                        const defaultProfile = getDefaultData().profile;
-                        return {
-                            profile: { ...defaultProfile, ...(parsed.profile || {}) },
-                            components: Array.isArray(parsed.components) ? parsed.components : [],
-                            complaints: Array.isArray(parsed.complaints) ? parsed.complaints : [],
-                            history: Array.isArray(parsed.history) ? parsed.history : []
-                        };
-                    }
-                } catch (err) {
-                    console.error('Gagal memuat LocalStorage:', err);
-                }
-                const initial = getDefaultData();
-                saveState(initial);
-                return initial;
-            }
-
-            function saveState(stateToSave = appState) {
-                try {
-                    localStorage.setItem(STORAGE_KEY, JSON.stringify(stateToSave));
-                } catch (err) {
-                    console.error('Gagal menyimpan LocalStorage:', err);
-                    showToast('Gagal menyimpan data ke browser!', 'error');
-                }
-            }
-
-            // ==========================================
-            // 2. HELPERS, FORMATTERS & TOAST
-            // ==========================================
-            function formatNumber(num) {
-                return new Intl.NumberFormat('id-ID').format(Number(num) || 0);
-            }
-
-            function formatRupiah(num) {
-                return 'Rp ' + new Intl.NumberFormat('id-ID').format(Number(num) || 0);
-            }
-
-            function formatDateIndo(dateStr) {
-                if (!dateStr) return '-';
-                const d = new Date(dateStr);
-                if (isNaN(d.getTime())) return dateStr;
-                return d.toLocaleDateString('id-ID', { day: 'numeric', month: 'short', year: 'numeric' });
-            }
-
-            function escapeHtml(str) {
-                if (str === null || str === undefined) return '';
-                return String(str)
-                    .replace(/&/g, '&amp;')
-                    .replace(/</g, '&lt;')
-                    .replace(/>/g, '&gt;')
-                    .replace(/"/g, '&quot;')
-                    .replace(/'/g, '&#39;');
-            }
-
-            function refreshIcons() {
-                if (window.lucide && typeof window.lucide.createIcons === 'function') {
-                    window.lucide.createIcons();
-                }
-            }
-
-            function showToast(message, type = 'success') {
-                const container = document.getElementById('toast-container');
-                if (!container) return;
-                const toast = document.createElement('div');
-                const colors = {
-                    success: 'bg-slate-900 border-emerald-500/50 text-emerald-300',
-                    info: 'bg-slate-900 border-sky-500/50 text-sky-300',
-                    error: 'bg-slate-900 border-rose-500/50 text-rose-300'
-                };
-                const icons = {
-                    success: 'check-circle-2',
-                    info: 'info',
-                    error: 'alert-octagon'
-                };
-                toast.className = `pointer-events-auto flex items-center gap-2.5 px-4 py-3 rounded-xl border shadow-xl text-xs font-medium transition-all duration-300 transform translate-y-2 opacity-0 ${colors[type] || colors.info}`;
-                toast.innerHTML = `<i data-lucide="${icons[type] || 'info'}" class="w-4 h-4 shrink-0"></i><span>${escapeHtml(message)}</span>`;
-                container.appendChild(toast);
-                refreshIcons();
-
-                requestAnimationFrame(() => {
-                    toast.classList.remove('translate-y-2', 'opacity-0');
-                });
-
-                setTimeout(() => {
-                    toast.classList.add('opacity-0', 'translate-y-2');
-                    setTimeout(() => toast.remove(), 300);
-                }, 3000);
-            }
-
-            // ==========================================
-            // 3. MODAL & CONFIRM HELPERS
-            // ==========================================
-            function openModal(id) {
-                const el = document.getElementById(id);
-                if (el) {
-                    el.classList.remove('hidden');
-                    refreshIcons();
-                }
-            }
-
-            function closeModal(id) {
-                const el = document.getElementById(id);
-                if (el) el.classList.add('hidden');
-            }
-
-            function showConfirmDialog(title, message, onConfirm) {
-                document.getElementById('confirm-title').textContent = title;
-                document.getElementById('confirm-message').textContent = message;
-                pendingConfirmCallback = onConfirm;
-                openModal('modal-confirm');
-            }
-
-            // ==========================================
-            // 4. KALKULASI KESEHATAN KOMPONEN
-            // ==========================================
-            function calculateComponentHealth(comp) {
-                const currentOdo = Number(appState.profile.odometer) || 0;
-                const lastKm = Number(comp.lastKm) || 0;
-                const intervalKm = Math.max(1, Number(comp.intervalKm) || 1000);
-
-                const usedKm = Math.max(0, currentOdo - lastKm);
-                const remainingKm = intervalKm - usedKm;
-                const kmHealthPct = Math.max(0, Math.min(100, Math.round((remainingKm / intervalKm) * 100)));
-
-                let timeHealthPct = 100;
-                let remainingDays = null;
-                const hasTimeLimit = Number(comp.intervalMonths) > 0 && Boolean(comp.lastDate);
-
-                if (hasTimeLimit) {
-                    const lastDateObj = new Date(comp.lastDate);
-                    const dueDateObj = new Date(lastDateObj);
-                    dueDateObj.setMonth(dueDateObj.getMonth() + Number(comp.intervalMonths));
-                    const todayObj = new Date();
-                    const totalDurationMs = dueDateObj - lastDateObj;
-                    const remainingMs = dueDateObj - todayObj;
-                    remainingDays = Math.ceil(remainingMs / (1000 * 60 * 60 * 24));
-                    timeHealthPct = totalDurationMs > 0
-                        ? Math.max(0, Math.min(100, Math.round((remainingMs / totalDurationMs) * 100)))
-                        : 0;
-                }
-
-                const healthPct = hasTimeLimit ? Math.min(kmHealthPct, timeHealthPct) : kmHealthPct;
-
-                let status = 'safe';
-                let statusLabel = 'Aman';
-                if (healthPct <= 0 || remainingKm <= 0 || (hasTimeLimit && remainingDays <= 0)) {
-                    status = 'critical';
-                    statusLabel = 'Wajib Ganti';
-                } else if (healthPct <= 25) {
-                    status = 'warning';
-                    statusLabel = 'Segera Servis';
-                }
-
-                return { usedKm, remainingKm, remainingDays, hasTimeLimit, healthPct, status, statusLabel };
-            }
-
-            // ==========================================
-            // 5. RENDER FUNCTIONS
-            // ==========================================
-            function renderAll() {
-                renderProfileAndOdometer();
-                renderDashboardSummary();
-                renderAutoDiagnose();
-                renderComponents();
-                renderComplaints();
-                renderHistory();
-                refreshIcons();
-            }
-
-            function renderProfileAndOdometer() {
-                const { profile, history } = appState;
-                const nameEl = document.getElementById('bike-name-display');
-                const plateEl = document.getElementById('bike-plate-display');
-                const yearEl = document.getElementById('bike-year-display');
-                const statusEl = document.getElementById('bike-status-display');
-                const typeBadgeEl = document.getElementById('bike-type-badge');
-                const bikeType = profile.bikeType || 'Matic';
-
-                if (typeBadgeEl) typeBadgeEl.textContent = bikeType;
-                document.querySelectorAll('.bike-type-btn').forEach(btn => {
-                    const active = btn.dataset.bikeType === bikeType;
-                    btn.className = active
-                        ? 'bike-type-btn px-2.5 py-1 rounded-lg text-[11px] font-semibold transition bg-sky-600 text-white'
-                        : 'bike-type-btn px-2.5 py-1 rounded-lg text-[11px] font-semibold transition text-slate-400 hover:text-white';
-                });
-
-                if (profile.name && profile.name.trim() !== '') {
-                    nameEl.textContent = profile.name;
-                    nameEl.className = 'text-lg sm:text-xl font-bold text-white';
-                    statusEl.innerHTML = `<span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span> Aktif`;
-                    statusEl.className = 'text-xs text-slate-400 flex items-center gap-1';
-                } else {
-                    nameEl.textContent = 'Belum Diatur';
-                    nameEl.className = 'text-lg sm:text-xl font-bold text-slate-400';
-                    statusEl.innerHTML = `<span class="w-2 h-2 rounded-full bg-slate-600"></span> Kosong`;
-                    statusEl.className = 'text-xs text-slate-500 flex items-center gap-1';
-                }
-
-                if (profile.plate && profile.plate.trim() !== '') {
-                    plateEl.textContent = profile.plate;
-                    plateEl.className = 'font-mono text-xs px-2.5 py-0.5 rounded bg-slate-950 border border-slate-700 text-amber-400 tracking-wider uppercase';
-                } else {
-                    plateEl.textContent = 'PLAT NOMOR';
-                    plateEl.className = 'font-mono text-xs px-2.5 py-0.5 rounded bg-slate-950 border border-slate-700 text-slate-500 tracking-wider uppercase';
-                }
-
-                yearEl.textContent = profile.year ? profile.year : '----';
-                document.getElementById('current-odo-display').textContent = formatNumber(profile.odometer || 0);
-                document.getElementById('last-odo-update').textContent = profile.lastUpdated ? formatDateIndo(profile.lastUpdated) : '-';
-
-                const totalExpense = history.reduce((sum, item) => sum + (Number(item.cost) || 0), 0);
-                document.getElementById('total-expense-header').textContent = formatRupiah(totalExpense);
-            }
-
-            function renderDashboardSummary() {
-                const comps = appState.components;
-                const ringPath = document.getElementById('health-ring-path');
-                const healthLabel = document.getElementById('overall-health-label');
-                const scoreEl = document.getElementById('overall-health-score');
-
-                // Banner Keluhan Aktif
-                const openComplaints = appState.complaints.filter(c => c.status === 'open');
-                const hasDanger = openComplaints.some(c => c.urgency === 'Bahaya');
-                const bannerEl = document.getElementById('dashboard-complaints-banner');
-                const badgeEl = document.getElementById('complaints-badge');
-
-                badgeEl.textContent = openComplaints.length;
-                if (openComplaints.length > 0) {
-                    bannerEl.classList.remove('hidden');
-                    document.getElementById('banner-complaints-count').textContent = openComplaints.length;
-                    document.getElementById('banner-danger-badge').classList.toggle('hidden', !hasDanger);
-                    badgeEl.className = hasDanger
-                        ? 'px-1.5 py-0.5 text-[10px] rounded-full bg-rose-500/20 text-rose-300 font-bold'
-                        : 'px-1.5 py-0.5 text-[10px] rounded-full bg-amber-500/20 text-amber-300 font-bold';
-                } else {
-                    bannerEl.classList.add('hidden');
-                    badgeEl.className = 'px-1.5 py-0.5 text-[10px] rounded-full bg-slate-800 text-slate-300';
-                }
-
-                if (comps.length === 0) {
-                    scoreEl.textContent = '-';
-                    scoreEl.className = 'absolute font-mono text-sm font-bold text-slate-400';
-                    document.getElementById('total-components-count').textContent = '0 komponen dipantau';
-                    document.getElementById('count-safe').textContent = '0';
-                    document.getElementById('count-warning').textContent = '0';
-                    document.getElementById('count-critical').textContent = '0';
-                    document.getElementById('upcoming-cost').textContent = 'Rp 0';
-                    ringPath.setAttribute('stroke-dasharray', '0, 100');
-                    ringPath.className = 'text-slate-700 transition-all duration-700 ease-out';
-                    healthLabel.className = 'text-base font-bold text-slate-300 mt-0.5';
-                    healthLabel.textContent = 'Belum Ada Data';
-                    return;
-                }
-
-                let safeCount = 0, warningCount = 0, criticalCount = 0, totalHealthSum = 0, upcomingCost = 0;
-                comps.forEach(c => {
-                    const m = calculateComponentHealth(c);
-                    totalHealthSum += m.healthPct;
-                    if (m.status === 'safe') safeCount++;
-                    else if (m.status === 'warning') {
-                        warningCount++;
-                        upcomingCost += Number(c.estimatedCost) || 0;
-                    } else {
-                        criticalCount++;
-                        upcomingCost += Number(c.estimatedCost) || 0;
-                    }
-                });
-
-                const avgScore = Math.round(totalHealthSum / comps.length);
-                scoreEl.textContent = `${avgScore}%`;
-                scoreEl.className = 'absolute font-mono text-sm font-bold text-white';
-                document.getElementById('total-components-count').textContent = `${comps.length} komponen dipantau`;
-                document.getElementById('count-safe').textContent = safeCount;
-                document.getElementById('count-warning').textContent = warningCount;
-                document.getElementById('count-critical').textContent = criticalCount;
-                document.getElementById('upcoming-cost').textContent = formatRupiah(upcomingCost);
-                ringPath.setAttribute('stroke-dasharray', `${avgScore}, 100`);
-
-                if (avgScore >= 75 && criticalCount === 0) {
-                    ringPath.className = 'text-emerald-500 transition-all duration-700 ease-out';
-                    healthLabel.className = 'text-base font-bold text-emerald-400 mt-0.5';
-                    healthLabel.textContent = 'Kondisi Prima';
-                } else if (avgScore >= 45 && criticalCount <= 1) {
-                    ringPath.className = 'text-amber-500 transition-all duration-700 ease-out';
-                    healthLabel.className = 'text-base font-bold text-amber-400 mt-0.5';
-                    healthLabel.textContent = 'Perlu Perhatian';
-                } else {
-                    ringPath.className = 'text-rose-500 transition-all duration-700 ease-out';
-                    healthLabel.className = 'text-base font-bold text-rose-400 mt-0.5';
-                    healthLabel.textContent = 'Butuh Perawatan';
-                }
-            }
-
-            function calculateAutoDiagnoseItem(preset, currentOdo) {
-                const interval = Number(preset.intervalKm) || 2500;
-                const odo = Math.max(0, Number(currentOdo) || 0);
-                const remainder = odo % interval;
-                const lastMilestone = Math.floor(odo / interval) * interval;
-                const nextMilestone = lastMilestone + interval;
-                const remainingToNext = nextMilestone - odo;
-                const pct = Math.round((remainder / interval) * 100);
-
-                // Kriteria status:
-                // - 'Wajib Cek / Segera' jika sisa <= 10% interval (pct >= 90%) atau baru saja lewat milestone besar (<= 15% lewat, odo > 0)
-                // - 'Jadwal Mendekat' jika antara 60% - 90%
-                // - 'Aman' selain itu
-                let status = 'safe';
-                let label = 'Aman';
-                let note = `Jadwal berikut di ${formatNumber(nextMilestone)} km`;
-
-                if (odo > 0 && pct >= 90) {
-                    status = 'critical';
-                    label = 'Wajib Cek / Segera';
-                    note = `Sisa ${formatNumber(remainingToNext)} km ke ${formatNumber(nextMilestone)} km`;
-                } else if (odo > 0 && lastMilestone > 0 && pct <= 15) {
-                    status = 'critical';
-                    label = 'Wajib Cek / Segera';
-                    note = `Lewat ${formatNumber(remainder)} km dari ${formatNumber(lastMilestone)} km`;
-                } else if (odo > 0 && pct >= 60) {
-                    status = 'warning';
-                    label = 'Jadwal Mendekat';
-                    note = `Sisa ${formatNumber(remainingToNext)} km ke ${formatNumber(nextMilestone)} km`;
-                }
-
-                return {
-                    ...preset,
-                    lastMilestone,
-                    nextMilestone,
-                    remainingToNext,
-                    remainder,
-                    pct,
-                    status,
-                    label,
-                    note
-                };
-            }
-
-            function renderAutoDiagnose() {
-                const grid = document.getElementById('auto-diagnose-grid');
-                const bikeType = appState.profile.bikeType || 'Matic';
-                const currentOdo = Number(appState.profile.odometer) || 0;
-                const presets = AUTO_DIAGNOSE_PRESETS[bikeType] || AUTO_DIAGNOSE_PRESETS['Matic'];
-
-                document.getElementById('diag-odo-badge').textContent = `${formatNumber(currentOdo)} km`;
-                document.getElementById('diag-type-label').textContent = bikeType;
-                const selectEl = document.getElementById('diag-bike-type-select');
-                if (selectEl) selectEl.value = bikeType;
-
-                if (currentOdo <= 0) {
-                    grid.innerHTML = `
-                        <div class="col-span-full rounded-xl bg-slate-950/60 border border-slate-800 p-6 text-center">
-                            <p class="text-sm font-semibold text-slate-200">Masukkan angka odometer motor Anda di atas</p>
-                            <p class="text-xs text-slate-400 mt-1">Misalnya <span class="font-mono text-sky-400">43722</span> km — sistem akan langsung menampilkan daftar komponen yang wajib dicek atau segera diservis.</p>
-                        </div>
-                    `;
-                    return;
-                }
-
-                const items = presets.map(p => calculateAutoDiagnoseItem(p, currentOdo));
-                // Urutkan yang paling mendesak di atas
-                const order = { critical: 0, warning: 1, safe: 2 };
-                items.sort((a, b) => (order[a.status] - order[b.status]) || (b.pct - a.pct));
-
-                grid.innerHTML = items.map(item => {
-                    const isTracked = appState.components.some(c => c.name.toLowerCase() === item.name.toLowerCase());
-                    const borderCls = item.status === 'critical'
-                        ? 'border-rose-500/45 bg-rose-950/20'
-                        : (item.status === 'warning' ? 'border-amber-500/40 bg-amber-950/15' : 'border-slate-800 bg-slate-950/50');
-                    const badgeCls = item.status === 'critical'
-                        ? 'bg-rose-500/20 text-rose-300 border-rose-500/40'
-                        : (item.status === 'warning' ? 'bg-amber-500/20 text-amber-300 border-amber-500/40' : 'bg-emerald-500/15 text-emerald-300 border-emerald-500/30');
-                    const barCls = item.status === 'critical' ? 'bg-rose-500' : (item.status === 'warning' ? 'bg-amber-500' : 'bg-emerald-500');
-
-                    return `
-                        <div class="rounded-xl p-3.5 border ${borderCls} flex flex-col justify-between gap-3">
-                            <div>
-                                <div class="flex items-start justify-between gap-2">
-                                    <h4 class="text-xs sm:text-sm font-bold text-white leading-tight">${escapeHtml(item.name)}</h4>
-                                    <span class="px-2 py-0.5 rounded-md text-[10px] font-semibold border whitespace-nowrap ${badgeCls}">${item.label}</span>
-                                </div>
-                                <p class="text-[11px] text-slate-400 mt-1">Interval tiap <span class="font-mono text-slate-300">${formatNumber(item.intervalKm)} km</span></p>
-                                <div class="mt-2.5">
-                                    <div class="flex items-center justify-between text-[10px] text-slate-400 mb-1">
-                                        <span>${escapeHtml(item.note)}</span>
-                                        <span class="font-mono text-slate-200">${item.pct}%</span>
-                                    </div>
-                                    <div class="w-full h-1.5 bg-slate-900 rounded-full overflow-hidden">
-                                        <div class="${barCls} h-full rounded-full" style="width: ${Math.min(100, item.pct)}%"></div>
-                                    </div>
-                                </div>
-                            </div>
-                            <button type="button" data-action="track-diag" data-name="${escapeHtml(item.name)}" ${isTracked ? 'disabled' : ''} class="w-full py-1.5 rounded-lg text-[11px] font-semibold transition flex items-center justify-center gap-1 ${isTracked ? 'bg-slate-800/70 text-emerald-400 border border-emerald-500/30 cursor-default' : 'bg-slate-800 hover:bg-sky-600 text-slate-200 hover:text-white border border-slate-700'}">
-                                <i data-lucide="${isTracked ? 'check' : 'plus'}" class="w-3.5 h-3.5"></i>
-                                <span>${isTracked ? 'Sudah Dipantau' : '+ Pantau'}</span>
-                            </button>
-                        </div>
-                    `;
-                }).join('');
-            }
-
-            function renderComponents() {
-                const grid = document.getElementById('components-grid');
-                const sortBy = document.getElementById('sort-components').value;
-
-                if (appState.components.length === 0) {
-                    grid.innerHTML = `
-                        <div class="col-span-full glass-card rounded-2xl p-10 text-center">
-                            <div class="w-14 h-14 rounded-2xl bg-slate-800/80 border border-slate-700 text-sky-400 flex items-center justify-center mx-auto mb-4">
-                                <i data-lucide="plus-square" class="w-7 h-7"></i>
-                            </div>
-                            <h4 class="text-base font-bold text-white">Belum ada data komponen</h4>
-                            <p class="text-xs text-slate-400 mt-1.5 max-w-md mx-auto">Tambahkan komponen pertama Anda untuk mulai memantau kondisi motor. Tersedia template cepat 1 klik di dalam form.</p>
-                            <button type="button" data-action="add-component" class="mt-5 px-5 py-2.5 rounded-xl bg-sky-600 hover:bg-sky-500 text-white text-xs sm:text-sm font-semibold transition shadow-lg shadow-sky-600/20 inline-flex items-center gap-2">
-                                <i data-lucide="plus-circle" class="w-4 h-4"></i>
-                                <span>+ Tambah Komponen Pertama</span>
-                            </button>
-                        </div>
-                    `;
-                    return;
-                }
-
-                let enriched = appState.components.map(c => ({ ...c, metrics: calculateComponentHealth(c) }));
-                if (currentComponentFilter !== 'all') {
-                    enriched = enriched.filter(i => i.metrics.status === currentComponentFilter);
-                }
-
-                enriched.sort((a, b) => {
-                    if (sortBy === 'health-asc') return a.metrics.healthPct - b.metrics.healthPct;
-                    if (sortBy === 'health-desc') return b.metrics.healthPct - a.metrics.healthPct;
-                    return a.name.localeCompare(b.name);
-                });
-
-                if (enriched.length === 0) {
-                    grid.innerHTML = `
-                        <div class="col-span-full glass-card rounded-2xl p-10 text-center">
-                            <p class="text-sm font-medium text-slate-300">Tidak ada komponen pada filter ini.</p>
-                            <p class="text-xs text-slate-500 mt-1">Pilih filter "Semua" untuk melihat seluruh komponen.</p>
-                        </div>
-                    `;
-                    return;
-                }
-
-                grid.innerHTML = enriched.map(item => {
-                    const m = item.metrics;
-                    const barColor = m.status === 'safe' ? 'bg-emerald-500' : (m.status === 'warning' ? 'bg-amber-500' : 'bg-rose-500');
-                    const badgeColor = m.status === 'safe'
-                        ? 'bg-emerald-500/10 text-emerald-400 border-emerald-500/30'
-                        : (m.status === 'warning' ? 'bg-amber-500/10 text-amber-300 border-amber-500/30' : 'bg-rose-500/10 text-rose-300 border-rose-500/40');
-                    const cardBorder = m.status === 'critical' ? 'border-rose-500/40' : 'border-slate-800 hover:border-slate-700';
-                    const kmText = m.remainingKm <= 0
-                        ? `<span class="text-rose-400 font-semibold">Lewat ${formatNumber(Math.abs(m.remainingKm))} km</span>`
-                        : `Sisa <span class="text-white font-semibold">${formatNumber(m.remainingKm)} km</span>`;
-                    const timeText = m.hasTimeLimit
-                        ? (m.remainingDays <= 0
-                            ? `<span class="text-rose-400 font-semibold">Lewat ${Math.abs(m.remainingDays)} hari</span>`
-                            : `Sisa ${m.remainingDays} hari`)
-                        : 'Tanpa batas bulan';
-
-                    return `
-                        <div class="glass-card rounded-2xl p-5 border ${cardBorder} flex flex-col justify-between transition">
-                            <div>
-                                <div class="flex items-start justify-between gap-2">
-                                    <div>
-                                        <h4 class="font-bold text-base text-white">${escapeHtml(item.name)}</h4>
-                                        <span class="inline-block mt-1 px-2 py-0.5 rounded-md text-[10px] font-semibold border ${badgeColor}">${m.statusLabel}</span>
-                                    </div>
-                                    <div class="flex items-center gap-1 shrink-0">
-                                        <button type="button" data-action="edit-comp" data-id="${escapeHtml(item.id)}" title="Edit Komponen" class="p-1.5 rounded-lg text-slate-400 hover:text-sky-400 hover:bg-slate-800 transition">
-                                            <i data-lucide="pencil" class="w-4 h-4"></i>
-                                        </button>
-                                        <button type="button" data-action="delete-comp" data-id="${escapeHtml(item.id)}" title="Hapus Komponen" class="p-1.5 rounded-lg text-slate-400 hover:text-rose-400 hover:bg-slate-800 transition">
-                                            <i data-lucide="trash-2" class="w-4 h-4"></i>
-                                        </button>
-                                    </div>
-                                </div>
-
-                                <!-- Progress Bar -->
-                                <div class="mt-4">
-                                    <div class="flex items-center justify-between text-xs mb-1.5">
-                                        <span class="text-slate-400">Sisa Umur Pakai</span>
-                                        <span class="font-mono font-bold text-white">${m.healthPct}%</span>
-                                    </div>
-                                    <div class="w-full h-2.5 bg-slate-900 rounded-full overflow-hidden border border-slate-800">
-                                        <div class="${barColor} h-full rounded-full transition-all duration-500" style="width: ${m.healthPct}%"></div>
-                                    </div>
-                                </div>
-
-                                <div class="mt-3.5 space-y-1.5 text-xs text-slate-400">
-                                    <div class="flex items-center justify-between">
-                                        <span>Jarak Tempuh:</span>
-                                        <span class="font-mono">${kmText}</span>
-                                    </div>
-                                    <div class="flex items-center justify-between">
-                                        <span>Batas Waktu:</span>
-                                        <span>${timeText}</span>
-                                    </div>
-                                    <div class="flex items-center justify-between">
-                                        <span>Ganti Terakhir:</span>
-                                        <span class="font-mono text-slate-300">${formatNumber(item.lastKm)} km • ${formatDateIndo(item.lastDate)}</span>
-                                    </div>
-                                    <div class="flex items-center justify-between">
-                                        <span>Estimasi Biaya:</span>
-                                        <span class="font-mono text-emerald-400 font-semibold">${formatRupiah(item.estimatedCost)}</span>
-                                    </div>
-                                </div>
-                            </div>
-
-                            <button type="button" data-action="reset-comp" data-id="${escapeHtml(item.id)}" class="mt-4 w-full py-2.5 rounded-xl bg-emerald-600/90 hover:bg-emerald-500 text-white text-xs font-semibold transition flex items-center justify-center gap-1.5 shadow">
-                                <i data-lucide="rotate-cw" class="w-3.5 h-3.5"></i>
-                                <span>Catat Servis / Reset</span>
-                            </button>
-                        </div>
-                    `;
-                }).join('');
-            }
-
-            function renderComplaints() {
-                const grid = document.getElementById('complaints-grid');
-                const urgencyFilter = document.getElementById('filter-complaint-urgency').value;
-                const allComplaints = appState.complaints;
-
-                if (allComplaints.length === 0) {
-                    grid.innerHTML = `
-                        <div class="col-span-full glass-card rounded-2xl p-10 text-center">
-                            <div class="w-14 h-14 rounded-2xl bg-slate-800/80 border border-slate-700 text-amber-400 flex items-center justify-center mx-auto mb-4">
-                                <i data-lucide="message-square-warning" class="w-7 h-7"></i>
-                            </div>
-                            <h4 class="text-base font-bold text-white">Belum ada catatan keluhan</h4>
-                            <p class="text-xs text-slate-400 mt-1.5 max-w-md mx-auto">Catat gejala yang dirasakan saat berkendara (seperti tarikan berat, bunyi decit, atau rem kurang pakem) agar mudah disampaikan ke mekanik.</p>
-                            <button type="button" data-action="add-complaint" class="mt-5 px-5 py-2.5 rounded-xl bg-amber-600/90 hover:bg-amber-500 text-white text-xs sm:text-sm font-semibold transition shadow-lg shadow-amber-600/20 inline-flex items-center gap-2">
-                                <i data-lucide="plus-circle" class="w-4 h-4"></i>
-                                <span>+ Catat Keluhan Pertama</span>
-                            </button>
-                        </div>
-                    `;
-                    return;
-                }
-
-                let filtered = allComplaints.filter(c => {
-                    const matchStatus = currentComplaintStatusFilter === 'all' || c.status === currentComplaintStatusFilter;
-                    const matchUrgency = urgencyFilter === 'all' || c.urgency === urgencyFilter;
-                    return matchStatus && matchUrgency;
-                });
-
-                filtered.sort((a, b) => {
-                    if (a.status !== b.status) return a.status === 'open' ? -1 : 1;
-                    if (b.date !== a.date) return (b.date || '').localeCompare(a.date || '');
-                    return (Number(b.odometer) || 0) - (Number(a.odometer) || 0);
-                });
-
-                if (filtered.length === 0) {
-                    grid.innerHTML = `
-                        <div class="col-span-full glass-card rounded-2xl p-10 text-center">
-                            <p class="text-sm font-medium text-slate-300">Tidak ada keluhan pada filter ini.</p>
-                            <p class="text-xs text-slate-500 mt-1">Ubah filter status atau tingkat urgensi untuk melihat daftar lainnya.</p>
-                        </div>
-                    `;
-                    return;
-                }
-
-                grid.innerHTML = filtered.map(c => {
-                    const isResolved = c.status === 'resolved';
-                    let urgencyClass = 'bg-sky-500/10 text-sky-300 border-sky-500/30';
-                    if (c.urgency === 'Sedang') urgencyClass = 'bg-amber-500/10 text-amber-300 border-amber-500/30';
-                    if (c.urgency === 'Bahaya') urgencyClass = 'bg-rose-500/10 text-rose-300 border-rose-500/40';
-                    const cardBorder = isResolved
-                        ? 'border-emerald-500/20 opacity-85'
-                        : (c.urgency === 'Bahaya' ? 'border-rose-500/40' : 'border-slate-800 hover:border-slate-700');
-
-                    return `
-                        <div class="glass-card rounded-2xl p-5 border ${cardBorder} flex flex-col justify-between transition">
-                            <div>
-                                <div class="flex items-start justify-between gap-2">
-                                    <div class="flex flex-wrap items-center gap-1.5 mb-2">
-                                        <span class="px-2 py-0.5 rounded-md text-[10px] font-semibold bg-slate-800 text-slate-300 border border-slate-700">${escapeHtml(c.category)}</span>
-                                        <span class="px-2 py-0.5 rounded-md text-[10px] font-semibold border ${urgencyClass}">${escapeHtml(c.urgency)}</span>
-                                        ${isResolved
-                                            ? `<span class="px-2 py-0.5 rounded-md text-[10px] font-semibold bg-emerald-500/10 text-emerald-400 border border-emerald-500/30">Sudah Selesai</span>`
-                                            : `<span class="px-2 py-0.5 rounded-md text-[10px] font-semibold bg-amber-500/10 text-amber-300 border border-amber-500/30">Belum Ditangani</span>`
-                                        }
-                                    </div>
-                                    <button type="button" data-action="delete-cpl" data-id="${escapeHtml(c.id)}" title="Hapus Keluhan" class="p-1.5 rounded-lg text-slate-500 hover:text-rose-400 hover:bg-slate-800 transition shrink-0">
-                                        <i data-lucide="trash-2" class="w-4 h-4"></i>
-                                    </button>
-                                </div>
-
-                                <h4 class="font-bold text-base text-white leading-snug ${isResolved ? 'line-through decoration-slate-500' : ''}">${escapeHtml(c.title)}</h4>
-                                <p class="text-xs text-slate-400 mt-1.5 leading-relaxed">${c.description ? escapeHtml(c.description) : '<span class="text-slate-600 italic">Tidak ada deskripsi tambahan.</span>'}</p>
-
-                                ${isResolved && c.solution ? `
-                                    <div class="mt-3 p-2.5 rounded-xl bg-emerald-500/10 border border-emerald-500/20 text-xs text-emerald-300">
-                                        <span class="font-semibold block text-[10px] uppercase tracking-wider text-emerald-400 mb-0.5">Solusi / Penanganan:</span>
-                                        ${escapeHtml(c.solution)}
-                                    </div>
-                                ` : ''}
-                            </div>
-
-                            <div class="mt-4 pt-3 border-t border-slate-800/80 flex items-center justify-between gap-2">
-                                <div class="text-[11px] text-slate-400 flex flex-wrap items-center gap-x-3 gap-y-1">
-                                    <span class="flex items-center gap-1"><i data-lucide="calendar" class="w-3 h-3"></i> ${formatDateIndo(c.date)}</span>
-                                    <span class="font-mono text-sky-400 flex items-center gap-1"><i data-lucide="gauge" class="w-3 h-3"></i> ${formatNumber(c.odometer)} km</span>
-                                </div>
-                                ${!isResolved ? `
-                                    <button type="button" data-action="resolve-cpl" data-id="${escapeHtml(c.id)}" class="px-3 py-1.5 rounded-xl bg-emerald-600/90 hover:bg-emerald-500 text-white text-xs font-semibold transition flex items-center gap-1.5 shrink-0">
-                                        <i data-lucide="check" class="w-3.5 h-3.5"></i>
-                                        <span>Tandai Selesai</span>
-                                    </button>
-                                ` : `
-                                    <span class="text-[11px] text-emerald-400 font-medium shrink-0">Selesai ${c.resolvedDate ? formatDateIndo(c.resolvedDate) : ''}</span>
-                                `}
-                            </div>
-                        </div>
-                    `;
-                }).join('');
-            }
-
-            function renderHistory() {
-                const tbody = document.getElementById('history-table-body');
-                const emptyState = document.getElementById('history-empty-state');
-                const query = (document.getElementById('history-search').value || '').toLowerCase();
-
-                const sorted = [...appState.history].sort((a, b) => {
-                    if (b.date !== a.date) return (b.date || '').localeCompare(a.date || '');
-                    return (Number(b.odometer) || 0) - (Number(a.odometer) || 0);
-                });
-
-                const filtered = sorted.filter(item =>
-                    (item.itemName || '').toLowerCase().includes(query) ||
-                    (item.workshop || '').toLowerCase().includes(query) ||
-                    (item.notes || '').toLowerCase().includes(query)
-                );
-
-                document.getElementById('history-badge').textContent = appState.history.length;
-                document.getElementById('history-total-count').textContent = appState.history.length;
-                const totalCost = appState.history.reduce((acc, cur) => acc + (Number(cur.cost) || 0), 0);
-                document.getElementById('history-total-cost').textContent = formatRupiah(totalCost);
-
-                if (filtered.length === 0) {
-                    tbody.innerHTML = '';
-                    emptyState.classList.remove('hidden');
-                    return;
-                }
-
-                emptyState.classList.add('hidden');
-                tbody.innerHTML = filtered.map(item => `
-                    <tr class="hover:bg-slate-800/40 transition">
-                        <td class="py-3.5 px-4 whitespace-nowrap text-xs text-slate-300">${formatDateIndo(item.date)}</td>
-                        <td class="py-3.5 px-4 whitespace-nowrap font-mono text-xs font-semibold text-sky-400">${formatNumber(item.odometer)} km</td>
-                        <td class="py-3.5 px-4 font-semibold text-white text-xs sm:text-sm">${escapeHtml(item.itemName)}</td>
-                        <td class="py-3.5 px-4 text-xs text-slate-400">
-                            ${item.workshop ? `<span class="inline-block px-2 py-0.5 rounded bg-slate-800 text-slate-300 font-medium mb-1">${escapeHtml(item.workshop)}</span>` : ''}
-                            ${item.notes ? `<p class="text-slate-400 line-clamp-2">${escapeHtml(item.notes)}</p>` : (!item.workshop ? '<span class="text-slate-600">-</span>' : '')}
-                        </td>
-                        <td class="py-3.5 px-4 whitespace-nowrap text-right font-mono text-xs sm:text-sm font-bold text-emerald-400">${formatRupiah(item.cost)}</td>
-                        <td class="py-3.5 px-4 whitespace-nowrap text-center">
-                            <button type="button" data-action="delete-history" data-id="${escapeHtml(item.id)}" title="Hapus Riwayat" class="p-1.5 rounded-lg text-slate-500 hover:text-rose-400 hover:bg-slate-800 transition">
-                                <i data-lucide="trash-2" class="w-4 h-4"></i>
-                            </button>
-                        </td>
-                    </tr>
-                `).join('');
-            }
-
-            // ==========================================
-            // 6. ACTIONS & MODAL OPENERS
-            // ==========================================
-            function switchTab(tabName) {
-                const views = {
-                    components: document.getElementById('view-components'),
-                    complaints: document.getElementById('view-complaints'),
-                    history: document.getElementById('view-history')
-                };
-                const btns = {
-                    components: document.getElementById('tab-btn-components'),
-                    complaints: document.getElementById('tab-btn-complaints'),
-                    history: document.getElementById('tab-btn-history')
-                };
-
-                const activeCls = 'tab-btn flex-1 sm:flex-initial px-3 sm:px-4 py-2 rounded-lg text-xs sm:text-sm font-semibold transition flex items-center justify-center gap-2 bg-sky-600 text-white shadow whitespace-nowrap';
-                const inactiveCls = 'tab-btn flex-1 sm:flex-initial px-3 sm:px-4 py-2 rounded-lg text-xs sm:text-sm font-semibold transition flex items-center justify-center gap-2 text-slate-400 hover:text-white whitespace-nowrap';
-
-                Object.keys(views).forEach(k => {
-                    views[k].classList.toggle('hidden', k !== tabName);
-                    btns[k].className = k === tabName ? activeCls : inactiveCls;
-                });
-                refreshIcons();
-            }
-
-            function openComponentModal(compId = null) {
-                const titleEl = document.getElementById('modal-component-title');
-                const quickBox = document.getElementById('quick-templates-container');
-                if (compId) {
-                    const comp = appState.components.find(c => c.id === compId);
-                    if (!comp) return;
-                    titleEl.innerHTML = `<i data-lucide="pencil" class="w-5 h-5 text-sky-400"></i> Edit Komponen`;
-                    quickBox.classList.add('hidden');
-                    document.getElementById('comp-id').value = comp.id;
-                    document.getElementById('comp-name').value = comp.name;
-                    document.getElementById('comp-interval-km').value = comp.intervalKm;
-                    document.getElementById('comp-interval-months').value = comp.intervalMonths || 0;
-                    document.getElementById('comp-last-km').value = comp.lastKm;
-                    document.getElementById('comp-last-date').value = comp.lastDate || getTodayDate();
-                    document.getElementById('comp-cost').value = comp.estimatedCost || 0;
-                } else {
-                    titleEl.innerHTML = `<i data-lucide="plus-circle" class="w-5 h-5 text-sky-400"></i> Tambah Komponen Baru`;
-                    quickBox.classList.remove('hidden');
-                    document.getElementById('comp-id').value = '';
-                    document.getElementById('comp-name').value = '';
-                    document.getElementById('comp-interval-km').value = 2000;
-                    document.getElementById('comp-interval-months').value = 2;
-                    document.getElementById('comp-last-km').value = appState.profile.odometer || 0;
-                    document.getElementById('comp-last-date').value = getTodayDate();
-                    document.getElementById('comp-cost').value = '';
-                }
-                openModal('modal-component');
-            }
-
-            function openServiceModal(compId = null) {
-                const titleEl = document.getElementById('modal-service-title');
-                if (compId) {
-                    const comp = appState.components.find(c => c.id === compId);
-                    if (!comp) return;
-                    titleEl.innerHTML = `<i data-lucide="rotate-cw" class="w-5 h-5 text-emerald-400"></i> Catat Servis / Reset`;
-                    document.getElementById('srv-comp-id').value = comp.id;
-                    document.getElementById('srv-item-name').value = comp.name;
-                    document.getElementById('srv-cost').value = comp.estimatedCost || 0;
-                } else {
-                    titleEl.innerHTML = `<i data-lucide="clipboard-check" class="w-5 h-5 text-emerald-400"></i> Catat Servis Manual`;
-                    document.getElementById('srv-comp-id').value = '';
-                    document.getElementById('srv-item-name').value = '';
-                    document.getElementById('srv-cost').value = '';
-                }
-                document.getElementById('srv-date').value = getTodayDate();
-                document.getElementById('srv-odo').value = appState.profile.odometer || 0;
-                document.getElementById('srv-workshop').value = '';
-                document.getElementById('srv-notes').value = '';
-                openModal('modal-service');
-            }
-
-            function openComplaintModal() {
-                document.getElementById('cpl-title').value = '';
-                document.getElementById('cpl-category').value = 'Mesin';
-                document.getElementById('cpl-urgency').value = 'Sedang';
-                document.getElementById('cpl-date').value = getTodayDate();
-                document.getElementById('cpl-odo').value = appState.profile.odometer || 0;
-                document.getElementById('cpl-desc').value = '';
-                openModal('modal-complaint');
-            }
-
-            function openResolveComplaintModal(cplId) {
-                const cpl = appState.complaints.find(c => c.id === cplId);
-                if (!cpl) return;
-                document.getElementById('res-cpl-id').value = cpl.id;
-                document.getElementById('res-cpl-title').textContent = cpl.title;
-                document.getElementById('res-cpl-solution').value = '';
-                document.getElementById('res-cpl-add-history').checked = true;
-                document.getElementById('res-history-fields').classList.remove('hidden');
-                document.getElementById('res-cpl-date').value = getTodayDate();
-                document.getElementById('res-cpl-odo').value = appState.profile.odometer || 0;
-                document.getElementById('res-cpl-cost').value = '';
-                document.getElementById('res-cpl-workshop').value = '';
-                openModal('modal-resolve-complaint');
-            }
-
-            // ==========================================
-            // 7. POPULATE TEMPLATE BUTTONS
-            // ==========================================
-            const templateListEl = document.getElementById('template-buttons-list');
-            templateListEl.innerHTML = COMPONENT_TEMPLATES.map((t, idx) => `
-                <button type="button" data-template-idx="${idx}" class="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-sky-600/30 hover:border-sky-500/50 hover:text-sky-300 border border-slate-700 text-[11px] font-medium text-slate-300 transition">
-                    ${escapeHtml(t.name)}
-                </button>
-            `).join('');
-
-            templateListEl.addEventListener('click', (e) => {
-                const btn = e.target.closest('button[data-template-idx]');
-                if (!btn) return;
-                const tpl = COMPONENT_TEMPLATES[Number(btn.dataset.templateIdx)];
-                if (!tpl) return;
-                document.getElementById('comp-name').value = tpl.name;
-                document.getElementById('comp-interval-km').value = tpl.intervalKm;
-                document.getElementById('comp-interval-months').value = tpl.intervalMonths;
-                document.getElementById('comp-cost').value = tpl.estimatedCost;
-                showToast(`Template "${tpl.name}" diterapkan`, 'info');
-            });
-
-            // ==========================================
-            // 8. EVENT LISTENERS (STATIC & DELEGATED)
-            // ==========================================
-
-            // Close modal buttons & clicking backdrop
-            document.querySelectorAll('[data-close-modal]').forEach(btn => {
-                btn.addEventListener('click', () => closeModal(btn.dataset.closeModal));
-            });
-            document.querySelectorAll('.modal-backdrop').forEach(backdrop => {
-                backdrop.addEventListener('click', (e) => {
-                    if (e.target === backdrop) backdrop.classList.add('hidden');
-                });
-            });
-
-            // Confirm modal action button
-            document.getElementById('confirm-action-btn').addEventListener('click', () => {
-                if (typeof pendingConfirmCallback === 'function') {
-                    pendingConfirmCallback();
-                }
-                pendingConfirmCallback = null;
-                closeModal('modal-confirm');
-            });
-
-            // Header buttons
-            document.getElementById('btn-export').addEventListener('click', () => {
-                const dataStr = JSON.stringify(appState, null, 2);
-                const blob = new Blob([dataStr], { type: 'application/json' });
-                const url = URL.createObjectURL(blob);
-                const a = document.createElement('a');
-                const cleanName = (appState.profile.name || 'motor').toLowerCase().replace(/[^a-z0-9]/g, '_');
-                a.href = url;
-                a.download = `motoguard_${cleanName}_${getTodayDate()}.json`;
-                document.body.appendChild(a);
-                a.click();
-                document.body.removeChild(a);
-                URL.revokeObjectURL(url);
-                showToast('File backup JSON berhasil diunduh!', 'success');
-            });
-
-            document.getElementById('import-file').addEventListener('change', (event) => {
-                const file = event.target.files[0];
-                if (!file) return;
-                const reader = new FileReader();
-                reader.onload = (e) => {
-                    try {
-                        const parsed = JSON.parse(e.target.result);
-                        if (parsed && parsed.profile && Array.isArray(parsed.components) && Array.isArray(parsed.history)) {
-                            appState = {
-                                profile: parsed.profile,
-                                components: parsed.components,
-                                complaints: Array.isArray(parsed.complaints) ? parsed.complaints : [],
-                                history: parsed.history
-                            };
-                            saveState();
-                            renderAll();
-                            showToast('Data backup berhasil dipulihkan!', 'success');
-                        } else {
-                            showToast('Format file JSON tidak valid!', 'error');
-                        }
-                    } catch (err) {
-                        showToast('Gagal membaca file JSON!', 'error');
-                    }
-                    event.target.value = '';
-                };
-                reader.readAsText(file);
-            });
-
-            document.getElementById('btn-reset-all').addEventListener('click', () => {
-                showConfirmDialog(
-                    'Reset Semua Data?',
-                    'Semua data profil motor, komponen, keluhan, dan riwayat servis Anda akan dihapus permanen ke kondisi kosong.',
-                    () => {
-                        appState = getDefaultData();
-                        saveState();
-                        renderAll();
-                        showToast('Semua data berhasil dikosongkan!', 'success');
-                    }
-                );
-            });
-
-            // Profile button & form
-            document.getElementById('btn-edit-profile').addEventListener('click', () => {
-                document.getElementById('input-bike-name').value = appState.profile.name || '';
-                document.getElementById('input-bike-plate').value = appState.profile.plate || '';
-                document.getElementById('input-bike-year').value = appState.profile.year || '';
-                document.getElementById('input-bike-type').value = appState.profile.bikeType || 'Matic';
-                openModal('modal-profile');
-            });
-
-            document.getElementById('form-profile').addEventListener('submit', (e) => {
-                e.preventDefault();
-                appState.profile.name = document.getElementById('input-bike-name').value.trim();
-                appState.profile.plate = document.getElementById('input-bike-plate').value.trim().toUpperCase();
-                appState.profile.year = Number(document.getElementById('input-bike-year').value) || '';
-                appState.profile.bikeType = document.getElementById('input-bike-type').value || 'Matic';
-                saveState();
-                renderAll();
-                closeModal('modal-profile');
-                showToast('Profil motor berhasil diperbarui!', 'success');
-            });
-
-            // Quick Bike Type selector in Profile & Auto-Diagnose
-            function setBikeType(newType) {
-                appState.profile.bikeType = newType;
-                saveState();
-                renderAll();
-                showToast(`Jenis motor diubah ke ${newType}`, 'info');
-            }
-            document.querySelectorAll('.bike-type-btn').forEach(btn => {
-                btn.addEventListener('click', () => setBikeType(btn.dataset.bikeType));
-            });
-            document.getElementById('diag-bike-type-select').addEventListener('change', (e) => {
-                setBikeType(e.target.value);
-            });
-            document.getElementById('btn-jump-diagnose').addEventListener('click', () => {
-                document.getElementById('section-auto-diagnose').scrollIntoView({ behavior: 'smooth', block: 'start' });
-            });
-
-            // Auto-Diagnose 1-Click "+ Pantau" & "Terapkan Semua"
-            function addComponentFromPreset(preset) {
-                const currentOdo = Number(appState.profile.odometer) || 0;
-                const diag = calculateAutoDiagnoseItem(preset, currentOdo);
-                appState.components.push({
-                    id: 'comp-' + Date.now() + '-' + Math.floor(Math.random() * 1000),
-                    name: preset.name,
-                    intervalKm: preset.intervalKm,
-                    intervalMonths: preset.intervalMonths || 0,
-                    lastKm: diag.lastMilestone,
-                    lastDate: getTodayDate(),
-                    estimatedCost: preset.estimatedCost || 0
-                });
-            }
-
-            document.getElementById('auto-diagnose-grid').addEventListener('click', (e) => {
-                const btn = e.target.closest('button[data-action="track-diag"]');
-                if (!btn) return;
-                const name = btn.dataset.name;
-                const bikeType = appState.profile.bikeType || 'Matic';
-                const presets = AUTO_DIAGNOSE_PRESETS[bikeType] || AUTO_DIAGNOSE_PRESETS['Matic'];
-                const preset = presets.find(p => p.name === name);
-                if (!preset) return;
-                if (appState.components.some(c => c.name.toLowerCase() === name.toLowerCase())) return;
-                addComponentFromPreset(preset);
-                saveState();
-                renderAll();
-                showToast(`"${name}" ditambahkan ke daftar pantauan!`, 'success');
-            });
-
-            document.getElementById('btn-apply-all-diagnose').addEventListener('click', () => {
-                const bikeType = appState.profile.bikeType || 'Matic';
-                const presets = AUTO_DIAGNOSE_PRESETS[bikeType] || AUTO_DIAGNOSE_PRESETS['Matic'];
-                let added = 0;
-                presets.forEach(preset => {
-                    if (!appState.components.some(c => c.name.toLowerCase() === preset.name.toLowerCase())) {
-                        addComponentFromPreset(preset);
-                        added++;
-                    }
-                });
-                if (added === 0) {
-                    showToast('Semua komponen rekomendasi sudah dipantau.', 'info');
-                    return;
-                }
-                saveState();
-                renderAll();
-                switchTab('components');
-                showToast(`${added} komponen ${bikeType} diterapkan ke daftar pantauan!`, 'success');
-            });
-
-            // Odometer manual & quick buttons
-            document.getElementById('form-manual-odo').addEventListener('submit', (e) => {
-                e.preventDefault();
-                const input = document.getElementById('manual-odo-input');
-                const newOdo = Number(input.value);
-                if (input.value === '' || isNaN(newOdo) || newOdo < 0) {
-                    showToast('Masukkan angka odometer yang valid!', 'error');
-                    return;
-                }
-                appState.profile.odometer = newOdo;
-                appState.profile.lastUpdated = getTodayDate();
-                input.value = '';
-                saveState();
-                renderAll();
-                showToast(`Odometer diperbarui ke ${formatNumber(newOdo)} km`, 'success');
-            });
-
-            document.querySelectorAll('.btn-quick-km').forEach(btn => {
-                btn.addEventListener('click', () => {
-                    const add = Number(btn.dataset.addKm) || 0;
-                    appState.profile.odometer = (Number(appState.profile.odometer) || 0) + add;
-                    appState.profile.lastUpdated = getTodayDate();
-                    saveState();
-                    renderAll();
-                    showToast(`Odometer bertambah +${add} km (Total: ${formatNumber(appState.profile.odometer)} km)`, 'info');
-                });
-            });
-
-            // Tabs & Banner link
-            document.querySelectorAll('.tab-btn').forEach(btn => {
-                btn.addEventListener('click', () => switchTab(btn.dataset.tab));
-            });
-            document.getElementById('btn-banner-view-complaints').addEventListener('click', () => switchTab('complaints'));
-
-            // Main Action Bar buttons
-            document.getElementById('btn-open-add-component').addEventListener('click', () => openComponentModal());
-            document.getElementById('btn-open-add-complaint').addEventListener('click', () => openComplaintModal());
-            document.getElementById('btn-open-manual-service').addEventListener('click', () => openServiceModal());
-
-            // Component filters & sort
-            document.querySelectorAll('.comp-filter-btn').forEach(btn => {
-                btn.addEventListener('click', () => {
-                    currentComponentFilter = btn.dataset.compFilter;
-                    document.querySelectorAll('.comp-filter-btn').forEach(b => {
-                        b.className = b === btn
-                            ? 'comp-filter-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-800 text-white border border-slate-600 transition'
-                            : 'comp-filter-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-900 text-slate-400 hover:text-slate-200 border border-slate-800 transition';
-                    });
-                    renderComponents();
-                    refreshIcons();
-                });
-            });
-            document.getElementById('sort-components').addEventListener('change', () => {
-                renderComponents();
-                refreshIcons();
-            });
-
-            // Complaint filters
-            document.querySelectorAll('.cpl-status-btn').forEach(btn => {
-                btn.addEventListener('click', () => {
-                    currentComplaintStatusFilter = btn.dataset.cplStatus;
-                    document.querySelectorAll('.cpl-status-btn').forEach(b => {
-                        b.className = b === btn
-                            ? 'cpl-status-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-800 text-white border border-slate-600 transition'
-                            : 'cpl-status-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-900 text-slate-400 hover:text-slate-200 border border-slate-800 transition';
-                    });
-                    renderComplaints();
-                    refreshIcons();
-                });
-            });
-            document.getElementById('filter-complaint-urgency').addEventListener('change', () => {
-                renderComplaints();
-                refreshIcons();
-            });
-
-            // History search
-            document.getElementById('history-search').addEventListener('input', () => {
-                renderHistory();
-                refreshIcons();
-            });
-
-            // Form: Save Component (Add / Edit)
-            document.getElementById('form-component').addEventListener('submit', (e) => {
-                e.preventDefault();
-                const id = document.getElementById('comp-id').value;
-                const payload = {
-                    id: id || ('comp-' + Date.now()),
-                    name: document.getElementById('comp-name').value.trim(),
-                    intervalKm: Number(document.getElementById('comp-interval-km').value) || 1000,
-                    intervalMonths: Number(document.getElementById('comp-interval-months').value) || 0,
-                    lastKm: Number(document.getElementById('comp-last-km').value) || 0,
-                    lastDate: document.getElementById('comp-last-date').value || getTodayDate(),
-                    estimatedCost: Number(document.getElementById('comp-cost').value) || 0
-                };
-
-                if (id) {
-                    const idx = appState.components.findIndex(c => c.id === id);
-                    if (idx !== -1) appState.components[idx] = payload;
-                    showToast(`Komponen "${payload.name}" diperbarui!`, 'success');
-                } else {
-                    appState.components.push(payload);
-                    showToast(`Komponen "${payload.name}" ditambahkan!`, 'success');
-                }
-
-                saveState();
-                renderAll();
-                closeModal('modal-component');
-                switchTab('components');
-            });
-
-            // Form: Save Service / Reset Component
-            document.getElementById('form-service').addEventListener('submit', (e) => {
-                e.preventDefault();
-                const compId = document.getElementById('srv-comp-id').value;
-                const itemName = document.getElementById('srv-item-name').value.trim();
-                const srvDate = document.getElementById('srv-date').value || getTodayDate();
-                const srvOdo = Number(document.getElementById('srv-odo').value) || 0;
-                const srvCost = Number(document.getElementById('srv-cost').value) || 0;
-                const srvWorkshop = document.getElementById('srv-workshop').value.trim();
-                const srvNotes = document.getElementById('srv-notes').value.trim();
-
-                if (srvOdo > (Number(appState.profile.odometer) || 0)) {
-                    appState.profile.odometer = srvOdo;
-                    appState.profile.lastUpdated = srvDate;
-                }
-
-                if (compId) {
-                    const comp = appState.components.find(c => c.id === compId);
-                    if (comp) {
-                        comp.lastKm = srvOdo;
-                        comp.lastDate = srvDate;
-                    }
-                }
-
-                appState.history.unshift({
-                    id: 'srv-' + Date.now(),
-                    date: srvDate,
-                    odometer: srvOdo,
-                    itemName,
-                    workshop: srvWorkshop,
-                    cost: srvCost,
-                    notes: srvNotes
-                });
-
-                saveState();
-                renderAll();
-                closeModal('modal-service');
-                showToast(compId ? `Servis "${itemName}" dicatat & umur di-reset!` : `Riwayat servis "${itemName}" disimpan!`, 'success');
-            });
-
-            // Form: Save Complaint
-            document.getElementById('form-complaint').addEventListener('submit', (e) => {
-                e.preventDefault();
-                const payload = {
-                    id: 'cpl-' + Date.now(),
-                    title: document.getElementById('cpl-title').value.trim(),
-                    category: document.getElementById('cpl-category').value,
-                    urgency: document.getElementById('cpl-urgency').value,
-                    date: document.getElementById('cpl-date').value || getTodayDate(),
-                    odometer: Number(document.getElementById('cpl-odo').value) || 0,
-                    description: document.getElementById('cpl-desc').value.trim(),
-                    status: 'open',
-                    solution: '',
-                    resolvedDate: ''
-                };
-                appState.complaints.unshift(payload);
-                saveState();
-                renderAll();
-                closeModal('modal-complaint');
-                switchTab('complaints');
-                showToast(`Keluhan "${payload.title}" berhasil dicatat!`, 'success');
-            });
-
-            // Checkbox toggle in resolve complaint modal
-            document.getElementById('res-cpl-add-history').addEventListener('change', (e) => {
-                document.getElementById('res-history-fields').classList.toggle('hidden', !e.target.checked);
-            });
-
-            // Form: Resolve Complaint
-            document.getElementById('form-resolve-complaint').addEventListener('submit', (e) => {
-                e.preventDefault();
-                const id = document.getElementById('res-cpl-id').value;
-                const cpl = appState.complaints.find(c => c.id === id);
-                if (!cpl) return;
-
-                const solution = document.getElementById('res-cpl-solution').value.trim();
-                const addToHistory = document.getElementById('res-cpl-add-history').checked;
-                const resDate = document.getElementById('res-cpl-date').value || getTodayDate();
-                const resOdo = Number(document.getElementById('res-cpl-odo').value) || Number(appState.profile.odometer) || 0;
-                const resCost = Number(document.getElementById('res-cpl-cost').value) || 0;
-                const resWorkshop = document.getElementById('res-cpl-workshop').value.trim();
-
-                cpl.status = 'resolved';
-                cpl.solution = solution;
-                cpl.resolvedDate = resDate;
-
-                if (addToHistory) {
-                    if (resOdo > (Number(appState.profile.odometer) || 0)) {
-                        appState.profile.odometer = resOdo;
-                        appState.profile.lastUpdated = resDate;
-                    }
-                    appState.history.unshift({
-                        id: 'srv-' + Date.now(),
-                        date: resDate,
-                        odometer: resOdo,
-                        itemName: `Perbaikan Keluhan: ${cpl.title}`,
-                        workshop: resWorkshop,
-                        cost: resCost,
-                        notes: solution || cpl.description
-                    });
-                }
-
-                saveState();
-                renderAll();
-                closeModal('modal-resolve-complaint');
-                showToast(addToHistory ? 'Keluhan selesai & dicatat ke riwayat servis!' : 'Keluhan ditandai selesai!', 'success');
-            });
-
-            // Event Delegation for Dynamic Grids & Table
-            document.getElementById('components-grid').addEventListener('click', (e) => {
-                const btn = e.target.closest('button[data-action]');
-                if (!btn) return;
-                const { action, id } = btn.dataset;
-                if (action === 'add-component') openComponentModal();
-                else if (action === 'edit-comp') openComponentModal(id);
-                else if (action === 'reset-comp') openServiceModal(id);
-                else if (action === 'delete-comp') {
-                    const comp = appState.components.find(c => c.id === id);
-                    if (!comp) return;
-                    showConfirmDialog('Hapus Komponen?', `Komponen "${comp.name}" akan dihapus dari daftar pemantauan.`, () => {
-                        appState.components = appState.components.filter(c => c.id !== id);
-                        saveState();
-                        renderAll();
-                        showToast(`Komponen "${comp.name}" dihapus.`, 'info');
-                    });
-                }
-            });
-
-            document.getElementById('complaints-grid').addEventListener('click', (e) => {
-                const btn = e.target.closest('button[data-action]');
-                if (!btn) return;
-                const { action, id } = btn.dataset;
-                if (action === 'add-complaint') openComplaintModal();
-                else if (action === 'resolve-cpl') openResolveComplaintModal(id);
-                else if (action === 'delete-cpl') {
-                    const cpl = appState.complaints.find(c => c.id === id);
-                    if (!cpl) return;
-                    showConfirmDialog('Hapus Catatan Keluhan?', `Keluhan "${cpl.title}" akan dihapus permanen.`, () => {
-                        appState.complaints = appState.complaints.filter(c => c.id !== id);
-                        saveState();
-                        renderAll();
-                        showToast('Catatan keluhan dihapus.', 'info');
-                    });
-                }
-            });
-
-            document.getElementById('history-table-body').addEventListener('click', (e) => {
-                const btn = e.target.closest('button[data-action="delete-history"]');
-                if (!btn) return;
-                const id = btn.dataset.id;
-                showConfirmDialog('Hapus Catatan Servis?', 'Catatan riwayat servis ini akan dihapus permanen.', () => {
-                    appState.history = appState.history.filter(h => h.id !== id);
-                    saveState();
-                    renderAll();
-                    showToast('Catatan servis dihapus.', 'info');
-                });
-            });
-
-            // Initial Render
-            renderAll();
+          </div>`).join('');
+      }
+
+      // History
+      const hBody = document.getElementById('historyBody');
+      if (state.history.length === 0) {
+        hBody.innerHTML = `<tr><td colspan="6" class="muted">Belum ada riwayat servis.</td></tr>`;
+      } else {
+        hBody.innerHTML = state.history.map(h => `
+          <tr>
+            <td>${esc(h.date || '-')}</td>
+            <td>${Number(h.km || 0).toLocaleString('id-ID')}</td>
+            <td>${esc(h.title)}</td>
+            <td>${esc(h.shop || '-')}</td>
+            <td>${fmtRp(h.cost)}</td>
+            <td><button class="btn-sm btn-bad btn-del-h" data-id="${h.id}">Hapus</button></td>
+          </tr>`).join('');
+      }
+    }
+
+    function switchTab(tab) {
+      activeTab = tab;
+      document.querySelectorAll('.tab').forEach(b => b.classList.toggle('active', b.dataset.tab === tab));
+      ['diagnosa', 'components', 'complaints', 'history'].forEach(t => {
+        document.getElementById('panel-' + t).classList.toggle('hidden', t !== tab);
+      });
+    }
+
+    function addOrUpdateComponent(name, interval, cost) {
+      const odo = Number(state.odometer || 0);
+      const anchor = Math.floor(odo / interval) * interval;
+      const idx = state.components.findIndex(c => c.name.toLowerCase() === name.toLowerCase());
+      if (idx >= 0) {
+        state.components[idx].interval = Number(interval);
+        state.components[idx].lastKm = anchor;
+        state.components[idx].cost = Number(cost || 0);
+      } else {
+        state.components.push({
+          id: 'c_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+          name, interval: Number(interval), lastKm: anchor, cost: Number(cost || 0)
         });
-    </script>
+      }
+      saveState();
+    }
+
+    document.addEventListener('DOMContentLoaded', () => {
+      document.querySelectorAll('.tab').forEach(b => b.addEventListener('click', () => switchTab(b.dataset.tab)));
+
+      document.getElementById('btnUpdateOdo').addEventListener('click', () => {
+        const val = Number(document.getElementById('odoInput').value);
+        if (Number.isNaN(val) || val < 0) return toast('Masukkan angka KM valid');
+        state.odometer = Math.floor(val);
+        document.getElementById('odoInput').value = '';
+        saveState(); render(); toast('Odometer diperbarui');
+      });
+
+      document.querySelectorAll('.km-step').forEach(b => b.addEventListener('click', () => {
+        state.odometer = Number(state.odometer || 0) + Number(b.dataset.km);
+        saveState(); render(); toast(`+${b.dataset.km} km`);
+      }));
+
+      document.querySelectorAll('.type-btn').forEach(b => b.addEventListener('click', () => {
+        state.profile.type = b.dataset.type;
+        saveState(); render();
+      }));
+
+      document.getElementById('btnEditProfile').addEventListener('click', () => {
+        const p = state.profile;
+        document.getElementById('pName').value = p.name === 'Belum Diatur' ? '' : p.name;
+        document.getElementById('pPlate').value = p.plate === '----' ? '' : p.plate;
+        document.getElementById('pYear').value = p.year || '';
+        document.getElementById('pType').value = p.type || 'matic';
+        document.getElementById('pNote').value = p.note || '';
+        openModal('modalProfile');
+      });
+
+      document.getElementById('saveProfile').addEventListener('click', () => {
+        state.profile = {
+          name: document.getElementById('pName').value.trim() || 'Belum Diatur',
+          plate: document.getElementById('pPlate').value.trim().toUpperCase() || '----',
+          year: document.getElementById('pYear').value.trim(),
+          type: document.getElementById('pType').value,
+          note: document.getElementById('pNote').value.trim()
+        };
+        saveState(); closeModal('modalProfile'); render(); toast('Profil disimpan');
+      });
+
+      document.getElementById('btnApplyAllDiag').addEventListener('click', () => {
+        const list = INTERVALS[state.profile.type] || INTERVALS.matic;
+        list.forEach(item => addOrUpdateComponent(item.name, item.interval, item.cost));
+        switchTab('components'); render(); toast('Semua rekomendasi diterapkan');
+      });
+
+      document.getElementById('btnOpenAddComp').addEventListener('click', () => {
+        document.getElementById('cName').value = '';
+        document.getElementById('cInterval').value = '3000';
+        document.getElementById('cLastKm').value = state.odometer || 0;
+        document.getElementById('cCost').value = '0';
+        openModal('modalComp');
+      });
+
+      document.querySelectorAll('.tpl-btn').forEach(b => b.addEventListener('click', () => {
+        document.getElementById('cName').value = b.dataset.name;
+        document.getElementById('cInterval').value = b.dataset.km;
+        document.getElementById('cLastKm').value = state.odometer || 0;
+        document.getElementById('cCost').value = b.dataset.cost;
+      }));
+
+      document.getElementById('saveComp').addEventListener('click', () => {
+        const name = document.getElementById('cName').value.trim();
+        const interval = Number(document.getElementById('cInterval').value);
+        const lastKm = Number(document.getElementById('cLastKm').value || 0);
+        const cost = Number(document.getElementById('cCost').value || 0);
+        if (!name || interval < 100) return toast('Lengkapi nama & interval KM');
+        state.components.push({ id: 'c_' + Date.now(), name, interval, lastKm, cost });
+        saveState(); closeModal('modalComp'); render(); toast('Komponen ditambahkan');
+      });
+
+      document.getElementById('btnOpenAddComplaint').addEventListener('click', () => {
+        document.getElementById('qTitle').value = '';
+        document.getElementById('qUrgency').value = 'ringan';
+        document.getElementById('qDesc').value = '';
+        openModal('modalComplaint');
+      });
+
+      document.getElementById('saveComplaint').addEventListener('click', () => {
+        const title = document.getElementById('qTitle').value.trim();
+        if (!title) return toast('Judul keluhan wajib diisi');
+        state.complaints.unshift({
+          id: 'q_' + Date.now(),
+          title,
+          urgency: document.getElementById('qUrgency').value,
+          desc: document.getElementById('qDesc').value.trim(),
+          km: state.odometer,
+          status: 'open'
+        });
+        saveState(); closeModal('modalComplaint'); render(); toast('Keluhan dicatat');
+      });
+
+      document.getElementById('filterComplaintStatus').addEventListener('change', render);
+
+      document.getElementById('btnOpenAddHistory').addEventListener('click', () => {
+        resolvingComplaintId = null;
+        document.getElementById('hDate').value = new Date().toISOString().slice(0, 10);
+        document.getElementById('hKm').value = state.odometer || 0;
+        document.getElementById('hTitle').value = '';
+        document.getElementById('hShop').value = '';
+        document.getElementById('hCost').value = '0';
+        openModal('modalHistory');
+      });
+
+      document.getElementById('saveHistory').addEventListener('click', () => {
+        const title = document.getElementById('hTitle').value.trim();
+        if (!title) return toast('Isi komponen / solusi');
+        state.history.unshift({
+          id: 'h_' + Date.now(),
+          date: document.getElementById('hDate').value,
+          km: Number(document.getElementById('hKm').value || 0),
+          title,
+          shop: document.getElementById('hShop').value.trim(),
+          cost: Number(document.getElementById('hCost').value || 0)
+        });
+        if (resolvingComplaintId) {
+          const q = state.complaints.find(x => x.id === resolvingComplaintId);
+          if (q) q.status = 'resolved';
+          resolvingComplaintId = null;
+        }
+        saveState(); closeModal('modalHistory'); render(); toast('Riwayat servis disimpan');
+      });
+
+      // Delegated clicks
+      document.body.addEventListener('click', e => {
+        const t = e.target;
+        if (t.matches('.btn-close')) closeModal(t.dataset.modal);
+        if (t.matches('.btn-diag-add')) {
+          addOrUpdateComponent(t.dataset.name, t.dataset.interval, t.dataset.cost);
+          render(); toast(`${t.dataset.name} dipantau`);
+        }
+        if (t.matches('.btn-reset-comp')) {
+          const c = state.components.find(x => x.id === t.dataset.id);
+          if (!c) return;
+          c.lastKm = Number(state.odometer || 0);
+          state.history.unshift({
+            id: 'h_' + Date.now(),
+            date: new Date().toISOString().slice(0, 10),
+            km: c.lastKm,
+            title: 'Reset / Servis: ' + c.name,
+            shop: '-',
+            cost: Number(c.cost || 0)
+          });
+          saveState(); render(); toast(`${c.name} di-reset ke KM saat ini`);
+        }
+        if (t.matches('.btn-del-comp')) {
+          state.components = state.components.filter(x => x.id !== t.dataset.id);
+          saveState(); render();
+        }
+        if (t.matches('.btn-resolve-q')) {
+          const q = state.complaints.find(x => x.id === t.dataset.id);
+          if (!q) return;
+          resolvingComplaintId = q.id;
+          document.getElementById('hDate').value = new Date().toISOString().slice(0, 10);
+          document.getElementById('hKm').value = state.odometer || 0;
+          document.getElementById('hTitle').value = 'Perbaikan: ' + q.title;
+          document.getElementById('hShop').value = '';
+          document.getElementById('hCost').value = '0';
+          openModal('modalHistory');
+        }
+        if (t.matches('.btn-del-q')) {
+          state.complaints = state.complaints.filter(x => x.id !== t.dataset.id);
+          saveState(); render();
+        }
+        if (t.matches('.btn-del-h')) {
+          state.history = state.history.filter(x => x.id !== t.dataset.id);
+          saveState(); render();
+        }
+      });
+
+      document.getElementById('btnExport').addEventListener('click', () => {
+        const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url; a.download = 'motoguard-backup.json'; a.click();
+        URL.revokeObjectURL(url);
+      });
+
+      document.getElementById('btnImport').addEventListener('click', () => document.getElementById('fileImport').click());
+      document.getElementById('fileImport').addEventListener('change', e => {
+        const file = e.target.files?.[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = () => {
+          try {
+            const parsed = JSON.parse(reader.result);
+            state = { ...defaultState(), ...parsed, profile: { ...defaultState().profile, ...(parsed.profile || {}) } };
+            saveState(); render(); toast('Data berhasil di-import');
+          } catch { toast('File JSON tidak valid'); }
+        };
+        reader.readAsText(file);
+        e.target.value = '';
+      });
+
+      document.getElementById('btnResetAll').addEventListener('click', () => {
+        if (!confirm('Hapus semua data MotoGuard ID di browser ini?')) return;
+        state = defaultState();
+        saveState(); render(); toast('Semua data direset');
+      });
+
+      render();
+    });
+  </script>
 </body>
 </html>
